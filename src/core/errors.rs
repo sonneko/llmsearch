@@ -281,7 +281,7 @@ pub fn hint(code: ErrorCode) -> &'static str {
         ErrorCode::E2008 => "configure `tls.caFile`",
         ErrorCode::E3001 => "retry with `--refresh`",
         ErrorCode::E3002 => "choose another result",
-        ErrorCode::E3003 => "set `network.charset`",
+        ErrorCode::E3003 => "set `charset` in `network/<id>.json`",
         ErrorCode::E3004 => "change the extraction engine",
         ErrorCode::E4001 => "change the query or choose another engine",
         ErrorCode::E4002 => "run `engines list`",
@@ -395,5 +395,19 @@ impl Check {
         match self {
             Check::Ok(t) | Check::Warn(t) | Check::Fail(t) => t,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `E3003` の hint は実在する設定キーを指すこと（M22、Issue #56）。
+    #[test]
+    fn e3003_hint_points_at_the_profile_charset_key() {
+        assert_eq!(
+            hint(ErrorCode::E3003),
+            "set `charset` in `network/<id>.json`"
+        );
     }
 }

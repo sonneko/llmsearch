@@ -24,6 +24,7 @@
 | ドキュメントとソースの同期（M12） | 完了 | docs 全 31 本の総点検・未実装仕様の切り分け・`GUIDE.md` の統合・未使用コードの削除 | `REF:docs/plans.md#m12-docs-source` |
 | M5 棚卸し残課題の再監査（M15） | 完了（PR #46 マージ済み） | Issue #4/#5/#7/#9/#12/#21/#23 の仕様・設計・実装・回帰検証 | `REF:docs/plans.md#m15-m5-residuals` |
 | 実環境検証のフォローアップ（M16） | 実装・ローカル検証完了（レビュー待ち） | 同一 refine の W4001 抑制（#47）・JSON 非信頼属性（#48）・Muse 検証記録 | `REF:docs/plans.md#m16-real-provider-followup` |
+| 仕様・実装整合修正（M22） | レビュー待ち | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
 <!-- SYNC:END project-status -->
 
 ---
@@ -267,3 +268,22 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
 - 実装・検証: `tests/m16.rs` の loopback HTTP スタブと実プロセスで refine の変更あり／なし、quiet・非 quiet 警告伝播、outline/read の非信頼属性、テキスト境界、機微 query 秘匿と通常 query 保持を検証する。既存回帰テスト・fmt・clippy も実行する。
 - 状態: 実装済み、ローカル回帰検証完了。
 - CI と実環境記録を分離し、userinfo 成功系の実サイト検証は未検証のまま残す。PR は develop 向け、自己マージしない。
+
+<a id="m22-spec-impl-sync"></a>
+### M22: 仕様・実装整合修正（Issue #56 / #64）
+
+- 前提: develop `5355c1c`（M21 マージ済み）。Issue #64 の 3 項目は M18（文書同期）と M21（`omittedChildren` 等の実装）で解決済みと実バイナリとの照合で確認したため、本マイルストーンは #56 の 4 項目に絞る（#64 の確認結果は検証報告に記録）。
+- 仕様:
+  - `errors.md` §2.3 / §2.4 / §2.5: 発行箇所が無い `E3001`・`E3003`・`E4005`・`E4006`・`E5003` に、`E2007` と同様の「現状発行しない」注記を追加し、実際の代替経路（`W3001` フォールバック・`W3003`＋置換文字・`W4002` 先勝ちスキップ・`W4001` 破棄・後勝ち）を明記する。
+  - `errors.md` §3: `W4001` の発生条件に `refine` による検索語変更を追加し、`W4002` の表示内容を「無視した定義 ID とパス」に修正する。
+  - `errors.md` §5.1(6) / §5.3: `doctor` の到達性を「既定エンジンの検索 URL に対する HEAD 1 回・3 秒固定タイムアウト・再試行なし・クォータ非消費」に固定する。
+  - `session-state.md` §3.4: 同時更新を「後勝ち・衝突検出なし（`E5003` は現状発行しない）」に修正する。
+- 設計: `errors.md` §2.3 / §2.4 / §2.5 / §5.1 / §5.3 と `session-state.md` §3.4 の M18 時点の「現状注記・Issue #56 で追跡」を、上記仕様整合後の記述へ更新する。
+- 実装:
+  - `src/core/errors.rs`: `E3003` の hint を実在しないキー `network.charset` から `network/<id>.json` のトップレベル `charset` を指す文言に修正する。
+  - `src/adapters/engine/loader.rs`: `W4002` のフォーマット引数をテンプレート順（定義 ID→パス）に修正する。
+  - `build.rs`: `RUSTC_VERSION` に `rustc --version` の先頭 `"rustc "` を取り除いた版文字列を保持し、`doctor` の版数行の二重表示を解消する。
+  - `src/usecases/doctor.rs`: 到達性を診断専用プロファイル（再試行無効・3 秒固定）と `timeout_ms=3000` の `HEAD` 1 回で送信する。
+  - `tests/m22.rs`: ループバックスタブで `HEAD` メソッド・1 回送信（再試行なし）・3 秒タイムアウト・`W4002` メッセージ・版数行を検証する。
+- 検証: `reports/m22-evidence/` の BEFORE（`5355c1c`）/ AFTER 実バイナリで d1〜d4 のループバックケースを差分確認し、`reports/m22-validation.md` に記録する。`scripts/verify.sh --quick`・全 `cargo test`・clippy を実行する。
+- 状態: 実装中。PR は develop 向け、自己マージしない。

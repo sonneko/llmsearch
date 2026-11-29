@@ -1,0 +1,35 @@
+{
+  "dayKey": "2026-11-29",
+  "sessionKey": "20261129-070911-1221",
+  "session": {
+    "searches": 2,
+    "fetches": 0,
+    "results": 20,
+    "chars": 0
+  },
+  "day": {
+    "searches": 2,
+    "fetches": 0,
+    "results": 20,
+    "chars": 0
+  },
+  "window": [
+    {
+      "minutes": 60,
+      "startedAt": "2026-11-29T07:09:11.866459833+00:00",
+      "used": {
+        "searches": 2,
+        "fetches": 0,
+        "results": 20,
+        "chars": 0
+      }
+    }
+  ],
+  "total": {
+    "searches": 2,
+    "fetches": 0,
+    "results": 20,
+    "chars": 0
+  },
+  "updatedAt": "2026-11-29T07:09:11.889266152+00:00"
+}

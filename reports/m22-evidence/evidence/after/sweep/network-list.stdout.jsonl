@@ -1,0 +1,3 @@
+{"warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}],"v":1,"event":"warnings","session":"","at":"2026-11-29T07:09:21Z"}
+{"ids":["default","self-hosted","stub"],"active":"stub","v":1,"event":"network","session":"","at":"2026-11-29T07:09:21Z"}
+{"command":"network","summary":"3 profiles","v":1,"event":"done","session":"","at":"2026-11-29T07:09:21Z"}

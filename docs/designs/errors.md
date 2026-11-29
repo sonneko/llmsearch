@@ -42,19 +42,19 @@
 
 状態: 実装完了（REF:src/adapters/extract/mod.rs, REF:src/core/convert.rs）
 
-`src/adapters/extract/mod.rs` が Content-Type 判定で `E3002`、`src/core/convert.rs` が Markdown 変換失敗で `E3004` を返す。`E3001` と `E3003` は現状カタログ定義のみで発行箇所が無い（Issue #56）。
+`src/adapters/extract/mod.rs` が Content-Type 判定で `E3002`、`src/core/convert.rs` が Markdown 変換失敗で `E3004` を返す。`E3001` と `E3003` は発行箇所が無い。仕様 §2.3 に未発行注記を載せた（M22、Issue #56）：`E3001` の経路は `src/core/convert.rs` の `W3001` フォールバック（本文全体変換）で、`E3003` の経路は `src/adapters/extract/mod.rs` の `detect_charset` / `decode_body` と `W3003`（置換文字の有無を注記）である。
 
 ### 2.4 エンジンエラー（`E4xxx`）
 
 状態: 実装完了（REF:src/adapters/engine/eval.rs, REF:src/usecases/search.rs）
 
-`src/adapters/engine/eval.rs` と `src/usecases/search.rs` が抽出段階・選択段階の失敗を写像する。`E4001` は「抽出・終端で 0 件」、`E4002` はエンジン未発見／API キー未設定、`E4003` は `401` / `403` / `429` の拒否（仕様 network.md §8.3）、`E4004` は抽出ルール不一致（全件破棄）。`E4005`（重複 ID は `W4002` でスキップ）と `E4006`（`absolutize` 未指定の相対 URL は自動解決せず破棄）はハードエラーとして現状未発行（Issue #56 / #58）。
+`src/adapters/engine/eval.rs` と `src/usecases/search.rs` が抽出段階・選択段階の失敗を写像する。`E4001` は「抽出・終端で 0 件」、`E4002` はエンジン未発見／API キー未設定、`E4003` は `401` / `403` / `429` の拒否（仕様 network.md §8.3）、`E4004` は抽出ルール不一致（全件破棄）。`E4005`（重複 ID は `W4002` でスキップ）と `E4006`（`absolutize` 未指定の相対 URL は自動解決せず破棄）はハードエラーとして現状未発行。仕様 §2.4 に未発行注記を載せた（M22、Issue #56 / #58）。`W4002` のメッセージは「無視した定義 ID とパス」の順（`src/adapters/engine/loader.rs`、M22 で引数順序を修正）。
 
 ### 2.5 状態エラー（`E5xxx`）
 
 状態: 実装完了（REF:src/adapters/state/mod.rs, REF:src/usecases/guard.rs）
 
-状態ストアの読み書きは `src/adapters/state/` から `AppError` を返す（`E5003` は未発行。Issue #56）。`E5005` は `src/usecases/guard.rs` の `ExceedInfo::to_error()` が要求量、現在量／上限、要求後の見込み量、該当すればリセット時刻を detail に含めて生成する。
+状態ストアの読み書きは `src/adapters/state/` から `AppError` を返す。`E5003` は未発行で、同時更新は `src/adapters/state/mod.rs` の `write_atomic`（一時ファイル＋リネーム）による後勝ちとし、衝突検出は行わない（仕様 §2.5・`session-state.md` §3.4 に未発行注記。Issue #56）。`E5005` は `src/usecases/guard.rs` の `ExceedInfo::to_error()` が要求量、現在量／上限、要求後の見込み量、該当すればリセット時刻を detail に含めて生成する。
 
 ---
 
@@ -142,7 +142,7 @@
 
 状態: 実装完了（REF:src/usecases/doctor.rs, REF:build.rs）
 
-`src/usecases/doctor.rs` に項目別チェックを実装し、`run()` が順に実行して失敗しても後続を継続する（`build.rs` 由来の `RUSTC_VERSION` 先頭 `"rustc "` と整形文字列の重複は Issue #56 で追跡）。
+`src/usecases/doctor.rs` に項目別チェックを実装し、`run()` が順に実行して失敗しても後続を継続する。`build.rs` は `rustc --version` の出力から先頭 `"rustc "` を取り除いて `RUSTC_VERSION` に保持するため、版数行は `rustc 1.x.y (...)` と 1 回だけ表示される（M22、Issue #56）。
 
 ### 5.2 結果の表示
 
@@ -154,4 +154,4 @@
 
 状態: 実装完了（REF:src/usecases/doctor.rs）
 
-クォータを消費しないよう `Guard` を通さずに `HttpClient` を直接呼ぶ（現状 `HttpRequest::get` を通常の `app.network` 設定で送っており、仕様の `HEAD`/`Range`・3 秒固定タイムアウト・再試行なしとの差分は Issue #56 で追跡）。`--no-network` 指定時は到達性チェックをスキップする。
+クォータを消費しないよう `Guard` を通さずに `HttpClient` を直接呼ぶ。到達性は `src/usecases/doctor.rs` が `app.network` を複製した「診断専用プロファイル」（`retry` 無効・接続・全体タイムアウト 3 秒固定）と `timeout_ms = 3000` の `HEAD` リクエストで 1 回だけ送信し、再試行しない（仕様 §5.3、M22 で Issue #56 の差分を解消）。`--no-network` 指定時は到達性チェックをスキップする。

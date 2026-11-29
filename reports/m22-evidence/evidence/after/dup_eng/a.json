@@ -1,0 +1,1 @@
+{"schemaVersion": 1, "id": "dup_id", "name": "Dup", "enabled": true, "request": {"method": "GET", "url": "http://127.0.0.1:1/x"}, "response": {"kind": "json", "items": {"path": "results"}, "fields": {"title": {"path": "title"}, "url": {"path": "href", "transform": ["absolutize"]}}}}

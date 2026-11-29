@@ -25,6 +25,7 @@
 | ドキュメントとソースの同期（M12） | 完了 | docs 全 31 本の総点検・未実装仕様の切り分け・`GUIDE.md` の統合・未使用コードの削除 | `REF:docs/plans.md#m12-docs-source` |
 | M5 棚卸し残課題の再監査（M15） | 完了（PR #46 マージ済み） | Issue #4/#5/#7/#9/#12/#21/#23 の仕様・設計・実装・回帰検証 | `REF:docs/plans.md#m15-m5-residuals` |
 | 実環境検証のフォローアップ（M16） | 実装・ローカル検証完了（レビュー待ち） | 同一 refine の W4001 抑制（#47）・JSON 非信頼属性（#48）・Muse 検証記録 | `REF:docs/plans.md#m16-real-provider-followup` |
+| 仕様・実装整合修正（M22） | レビュー待ち | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
 <!-- SYNC:END project-status -->
 
 ---
