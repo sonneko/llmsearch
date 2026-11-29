@@ -89,8 +89,8 @@ pub fn load_registry(dirs: &[PathBuf]) -> Result<LoadedEngines, AppError> {
                         WarningCode::W4002,
                         format!(
                             "ignored the definition '{}' in {} because it is already loaded",
-                            path.display(),
-                            def.selector()
+                            def.selector(),
+                            path.display()
                         ),
                     ));
                     continue;
@@ -166,6 +166,16 @@ mod tests {
         assert_eq!(loaded.registry.len(), 2);
         assert_eq!(loaded.warnings.len(), 1);
         assert_eq!(loaded.warnings[0].code, WarningCode::W4002);
+        // メッセージは定義 ID を先頭に、パスを後に載せる（M22、Issue #56）。
+        let message = &loaded.warnings[0].message;
+        assert!(
+            message.starts_with("ignored the definition 'one' in "),
+            "W4002 must name the definition id first: {message}"
+        );
+        assert!(
+            message.contains("b.json") && message.ends_with("because it is already loaded"),
+            "W4002 must name the path after the id: {message}"
+        );
     }
 
     #[test]

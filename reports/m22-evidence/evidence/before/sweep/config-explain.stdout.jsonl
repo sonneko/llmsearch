@@ -1,0 +1,3 @@
+{"warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}],"v":1,"event":"warnings","session":"","at":"2026-11-29T07:09:20Z"}
+{"key":"search.limit","value":"10","origin":"file","source":"file: evidence/before/sweep/state/sweep/settings.json","v":1,"event":"config","session":"","at":"2026-11-29T07:09:20Z"}
+{"command":"config explain","summary":"search.limit","v":1,"event":"done","session":"","at":"2026-11-29T07:09:20Z"}

@@ -147,8 +147,18 @@ pub fn run(app: &App, no_network: bool) -> Vec<CheckResult> {
             .and_then(|d| crate::core::url::parse(&d.request.url).ok());
         match probe_url {
             Some(url) => {
-                let request = crate::ports::http::HttpRequest::get(url.clone());
-                match app.http.send_blocking(&app.network, &request) {
+                // 仕様 errors.md §5.3：HEAD 1 回・3 秒固定タイムアウト・再試行なし。
+                // アクティブプロファイルを複製して使うためプロキシ・TLS 設定は維持しつつ、
+                // タイムアウトを 3 秒に固定し再試行を無効化する。
+                let mut probe = app.network.clone();
+                probe.timeout_connect_ms = 3000;
+                probe.timeout_total_ms = 3000;
+                probe.retry.enabled = false;
+                probe.retry.max_attempts = 1;
+                let mut request = crate::ports::http::HttpRequest::get(url.clone());
+                request.method = "HEAD".into();
+                request.timeout_ms = Some(3000);
+                match app.http.send_blocking(&probe, &request) {
                     Ok(response) => out.push(CheckResult {
                         name: "network.reachability".into(),
                         check: Check::Ok(format!(
@@ -260,5 +270,5 @@ fn failure_codes(results: &[CheckResult]) -> Vec<String> {
 }
 
 fn rustc_version() -> &'static str {
-    option_env!("RUSTC_VERSION").unwrap_or("rustc version unavailable at build time")
+    option_env!("RUSTC_VERSION").unwrap_or("version unavailable at build time")
 }

@@ -84,7 +84,7 @@
 
 状態: 実装完了（REF:src/adapters/state/mod.rs, REF:src/core/session.rs）
 
-`REF:src/adapters/state/mod.rs` の `write_atomic(path, bytes)` が `path.tmp<pid>` へ書いて `fs::rename` で置換し、失敗時は一時ファイルを消す。`revision` による楽観的排他は実装していない（`E5003` は定義のみで、発行箇所は無い）。
+`REF:src/adapters/state/mod.rs` の `write_atomic(path, bytes)` が `path.tmp<pid>` へ書いて `fs::rename` で置換し、失敗時は一時ファイルを消す。`revision` による楽観的排他は実装していない。同時更新は後勝ちで、`E5003` は発行箇所を持たない（仕様 `session-state.md` §3.4・`errors.md` §2.5 に未発行注記。M22、Issue #56）。
 
 ---
 

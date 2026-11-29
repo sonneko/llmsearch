@@ -1,0 +1,1022 @@
+{
+  "search": {
+    "rc": 0,
+    "events": [
+      "search",
+      "done"
+    ],
+    "fieldsets": {
+      "search": [
+        "at",
+        "engine",
+        "event",
+        "filtered",
+        "hasMore",
+        "page",
+        "query",
+        "quota",
+        "results",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "next": {
+    "rc": 0,
+    "events": [
+      "next",
+      "done"
+    ],
+    "fieldsets": {
+      "next": [
+        "at",
+        "engine",
+        "event",
+        "filtered",
+        "hasMore",
+        "page",
+        "query",
+        "quota",
+        "results",
+        "session",
+        "terminated",
+        "terminationReason",
+        "v",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "refine": {
+    "rc": 0,
+    "events": [
+      "refine",
+      "done"
+    ],
+    "fieldsets": {
+      "refine": [
+        "at",
+        "event",
+        "previousQuery",
+        "query",
+        "quota",
+        "results",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "outline": {
+    "rc": 0,
+    "events": [
+      "document",
+      "outline",
+      "done"
+    ],
+    "fieldsets": {
+      "document": [
+        "at",
+        "chars",
+        "documentId",
+        "event",
+        "finalUrl",
+        "quota",
+        "session",
+        "site",
+        "title",
+        "untrusted",
+        "url",
+        "v",
+        "warnings"
+      ],
+      "outline": [
+        "at",
+        "depth",
+        "documentId",
+        "event",
+        "hidden",
+        "sections",
+        "session",
+        "totalChars",
+        "v",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "read": {
+    "rc": 0,
+    "events": [
+      "document",
+      "warnings",
+      "content",
+      "done"
+    ],
+    "fieldsets": {
+      "document": [
+        "at",
+        "chars",
+        "documentId",
+        "event",
+        "finalUrl",
+        "quota",
+        "session",
+        "site",
+        "title",
+        "untrusted",
+        "url",
+        "v",
+        "warnings"
+      ],
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "content": [
+        "at",
+        "chars",
+        "documentId",
+        "event",
+        "heading",
+        "level",
+        "nextSectionId",
+        "omittedChildren",
+        "quota",
+        "sectionId",
+        "session",
+        "text",
+        "truncated",
+        "untrusted",
+        "url",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "engines-list": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "engines",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "engines": [
+        "at",
+        "engines",
+        "event",
+        "policy",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "engines-show": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "engine",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "engine": [
+        "at",
+        "definition",
+        "event",
+        "id",
+        "kind",
+        "session",
+        "v",
+        "variant"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "engines-validate": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "engines-test-dry": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "request",
+        "sent",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "engines-test": {
+    "rc": 0,
+    "events": [
+      "search",
+      "done"
+    ],
+    "fieldsets": {
+      "search": [
+        "at",
+        "engine",
+        "event",
+        "filtered",
+        "hasMore",
+        "page",
+        "query",
+        "quota",
+        "results",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "network-list": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "network",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "network": [
+        "active",
+        "at",
+        "event",
+        "ids",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "network-show": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "network",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "network": [
+        "at",
+        "definition",
+        "event",
+        "id",
+        "path",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "network-validate": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "filters-list": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "filters",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "filters": [
+        "active",
+        "at",
+        "event",
+        "ids",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "filters-show": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "filters",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "filters": [
+        "at",
+        "definition",
+        "event",
+        "id",
+        "path",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "filters-validate": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "config-show": {
+    "rc": 0,
+    "events": [
+      "config",
+      "done"
+    ],
+    "fieldsets": {
+      "config": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "values",
+        "warnings"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "config-explain": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "config",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "config": [
+        "at",
+        "event",
+        "key",
+        "origin",
+        "session",
+        "source",
+        "v",
+        "value"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "config-path": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "config",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "config": [
+        "at",
+        "event",
+        "paths",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "config-init": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "config",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "config": [
+        "at",
+        "event",
+        "session",
+        "skipped",
+        "v",
+        "written"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "config-validate": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "doctor": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "diagnostics",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "diagnostics": [
+        "at",
+        "checks",
+        "event",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "quota-show": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "quota",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "quota": [
+        "at",
+        "event",
+        "metrics",
+        "policy",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "quota-check": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "quota",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "quota": [
+        "allowed",
+        "amount",
+        "at",
+        "event",
+        "kind",
+        "metrics",
+        "policy",
+        "session",
+        "usage",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "quota-reset": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "quota",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "quota": [
+        "action",
+        "at",
+        "event",
+        "metrics",
+        "policy",
+        "scope",
+        "session",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "history-list": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "history",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "history": [
+        "at",
+        "entries",
+        "event",
+        "session",
+        "total",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "history-show": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "history",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "history": [
+        "at",
+        "entries",
+        "event",
+        "session",
+        "total",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "history-grep": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "history",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "history": [
+        "at",
+        "entries",
+        "event",
+        "session",
+        "total",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "history-export": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "history",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "history": [
+        "at",
+        "entries",
+        "event",
+        "format",
+        "session",
+        "total",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  },
+  "history-clear": {
+    "rc": 0,
+    "events": [
+      "warnings",
+      "history",
+      "done"
+    ],
+    "fieldsets": {
+      "warnings": [
+        "at",
+        "event",
+        "session",
+        "v",
+        "warnings"
+      ],
+      "history": [
+        "at",
+        "entries",
+        "event",
+        "removed",
+        "session",
+        "total",
+        "v"
+      ],
+      "done": [
+        "at",
+        "command",
+        "event",
+        "session",
+        "summary",
+        "v"
+      ]
+    }
+  }
+}

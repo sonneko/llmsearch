@@ -1,0 +1,3 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+resumed session 20261129-070920-4805
+warning: W4001 changed the query from 'm22 sweep' to 'm22 sweep two'

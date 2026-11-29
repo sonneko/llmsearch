@@ -1,0 +1,3 @@
+{"warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}],"v":1,"event":"warnings","session":"","at":"2026-11-29T07:09:20Z"}
+{"entries":[{"id":"H1","at":"2026-11-29T07:09:20Z","type":"search","engine":"stub","summary":"m22 sweep  10 results (0 filtered out)","payload":{"query":"m22 sweep","page":1,"results":10,"filtered":0,"engine":"stub"}}],"total":1,"v":1,"event":"history","session":"","at":"2026-11-29T07:09:20Z"}
+{"command":"history","summary":"H1","v":1,"event":"done","session":"","at":"2026-11-29T07:09:20Z"}
