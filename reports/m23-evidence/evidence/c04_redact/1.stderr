@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E2001 connection failed
+  detail: 127.0.0.1: error sending request
+  hint: check the host and proxy settings; if TLS verification is the cause, check `tls.caFile` or the system CA store (`SSL_CERT_FILE`)

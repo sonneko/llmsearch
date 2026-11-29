@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E1004 invalid configuration value
+  detail: --page = 0 (allowed range starts at 1)
+  hint: use `--page 1` or a later page within the engine's result limit

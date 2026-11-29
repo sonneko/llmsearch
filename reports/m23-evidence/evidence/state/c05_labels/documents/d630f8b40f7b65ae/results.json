@@ -1,0 +1,81 @@
+{
+  "fetched_at": "2026-11-29T09:44:51Z",
+  "outcome": {
+    "hits": [
+      {
+        "title": "Result 8",
+        "url": "http://127.0.0.1:59775/doc/8",
+        "snippet": "snippet 8",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 9",
+        "url": "http://127.0.0.1:59775/doc/9",
+        "snippet": "snippet 9",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 10",
+        "url": "http://127.0.0.1:59775/doc/10",
+        "snippet": "snippet 10",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 11",
+        "url": "http://127.0.0.1:59775/doc/11",
+        "snippet": "snippet 11",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 12",
+        "url": "http://127.0.0.1:59775/doc/12",
+        "snippet": "snippet 12",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 13",
+        "url": "http://127.0.0.1:59775/doc/13",
+        "snippet": "snippet 13",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 14",
+        "url": "http://127.0.0.1:59775/doc/14",
+        "snippet": "snippet 14",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 15",
+        "url": "http://127.0.0.1:59775/doc/15",
+        "snippet": "snippet 15",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 16",
+        "url": "http://127.0.0.1:59775/doc/16",
+        "snippet": "snippet 16",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 17",
+        "url": "http://127.0.0.1:59775/doc/17",
+        "snippet": "snippet 17",
+        "site": "127.0.0.1",
+        "published": null
+      }
+    ],
+    "items_seen": 10,
+    "dropped": 0,
+    "no_results": false,
+    "warnings": []
+  }
+}

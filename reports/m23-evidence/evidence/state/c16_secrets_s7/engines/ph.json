@@ -1,0 +1,52 @@
+{
+ "schemaVersion": 1,
+ "id": "ph",
+ "name": "M23 ph",
+ "enabled": true,
+ "tags": [
+  "test"
+ ],
+ "network": "stub",
+ "request": {
+  "method": "POST",
+  "url": "http://127.0.0.1:59775/post",
+  "query": {},
+  "headers": {
+   "Accept": "application/json",
+   "Authorization": "Bearer LITERALSECRET777"
+  },
+  "encoding": "utf-8"
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href",
+    "transform": [
+     "absolutize"
+    ]
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "paging": {
+  "style": "offset",
+  "offsetParam": "s",
+  "pageSize": 10,
+  "maxResults": 50,
+  "offsetStep": 10
+ },
+ "limits": {
+  "maxResults": 50,
+  "maxPageSize": 10,
+  "requiresApiKey": false
+ }
+}

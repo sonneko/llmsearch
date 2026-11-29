@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094451-1628",
+  "createdAt": "2026-11-29T09:44:51Z",
+  "updatedAt": "2026-11-29T09:44:51Z",
+  "queries": [
+    {
+      "query": "rust",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:51.334162033+00:00",
+      "results": 1,
+      "filtered": 9
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "Result 1",
+      "url": "http://127.0.0.1:59775/doc/1",
+      "site": "127.0.0.1",
+      "snippet": "snippet 1",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": false
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "rust",
+  "lastEngine": "stub"
+}

@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"20261129-094453-9543","at":"2026-11-29T09:44:53Z","code":"E4003","message":"rate limited or blocked","hint":"wait and retry","details":"HTTP 401","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"},{"code":"W1002","message":"ew: unknown key errorWhen (kept)"}]}

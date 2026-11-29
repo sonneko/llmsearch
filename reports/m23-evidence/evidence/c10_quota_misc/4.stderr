@@ -1,0 +1,5 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+resumed session 20261129-094452-1047
+error: E5005 quota exceeded
+  detail: session.searches: requested 50, used 3/2 (projected 53/2)
+  hint: check `quota show`, then wait or change the policy

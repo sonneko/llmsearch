@@ -1,0 +1,18 @@
+{
+  "fetched_at": "2026-11-29T09:44:53Z",
+  "outcome": {
+    "hits": [
+      {
+        "title": "L",
+        "url": "http://127.0.0.1:59775/l/?uddg=http%3A%2F%2Fuser%3Apass%40127.0.0.1%3A59775%2Fdocsecret%3Ftoken%3DSECRETTOK123",
+        "snippet": "l",
+        "site": "127.0.0.1",
+        "published": null
+      }
+    ],
+    "items_seen": 1,
+    "dropped": 0,
+    "no_results": false,
+    "warnings": []
+  }
+}

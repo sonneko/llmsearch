@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "id": "stub",
+  "description": "Loopback stub network profile (M23 closeout).",
+  "timeoutConnectMs": 3000,
+  "timeoutTotalMs": 30000,
+  "maxBytes": 1048576,
+  "maxRedirects": 5,
+  "redirectPolicy": "follow",
+  "userAgent": "llmsearch-m23-evidence",
+  "headers": { "Accept": "application/json,text/html" },
+  "compression": ["gzip"],
+  "httpVersion": "auto",
+  "minIntervalMs": 50,
+  "maxConcurrency": 1,
+  "retry": { "enabled": false, "maxAttempts": 1, "backoffMs": 100, "backoffFactor": 2.0, "maxBackoffMs": 1000, "jitterMs": 0, "onStatus": [], "onError": [], "respectRetryAfter": false },
+  "tls": { "verify": true, "caFile": "" },
+  "robots": { "respect": false, "ttlMinutes": 60, "userAgentToken": "llmsearch", "onError": "allow", "maxBytes": 524288 }
+}

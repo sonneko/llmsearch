@@ -1,0 +1,18 @@
+{
+  "fetched_at": "2026-11-29T09:44:51Z",
+  "outcome": {
+    "hits": [
+      {
+        "title": "D",
+        "url": "http://127.0.0.1:59775/disallowed?token=SECRDIS123&normal=keep",
+        "snippet": "d",
+        "site": "127.0.0.1",
+        "published": null
+      }
+    ],
+    "items_seen": 1,
+    "dropped": 0,
+    "no_results": false,
+    "warnings": []
+  }
+}

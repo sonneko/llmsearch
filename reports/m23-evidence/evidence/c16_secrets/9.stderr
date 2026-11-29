@@ -1,0 +1,5 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E4004 cannot parse response (extraction rules mismatch)
+  detail: no element matched the extraction rules (response head: {"api_key":"***","note":"no results key"})
+  hint: check the extraction rules with `engines test`, or try again later
+warning: W4004 the response may not match the expected shape: {"api_key":"***","note":"no results key"}

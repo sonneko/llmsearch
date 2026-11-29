@@ -1,0 +1,59 @@
+{
+ "schemaVersion": 1,
+ "id": "ew",
+ "name": "M23 ew",
+ "enabled": true,
+ "tags": [
+  "test"
+ ],
+ "network": "stub",
+ "request": {
+  "method": "GET",
+  "url": "http://127.0.0.1:59775/search401",
+  "query": {
+   "q": "{{query}}",
+   "s": "{{offset}}"
+  },
+  "headers": {
+   "Accept": "application/json"
+  },
+  "encoding": "utf-8"
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href",
+    "transform": [
+     "absolutize"
+    ]
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "paging": {
+  "style": "offset",
+  "offsetParam": "s",
+  "pageSize": 10,
+  "maxResults": 50,
+  "offsetStep": 10
+ },
+ "limits": {
+  "maxResults": 50,
+  "maxPageSize": 10,
+  "requiresApiKey": false
+ },
+ "errorWhen": [
+  {
+   "status": 401
+  }
+ ]
+}

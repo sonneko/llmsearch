@@ -1,0 +1,889 @@
+{
+ "binary": "/home/user/llmsearch/target/release/llmsearch",
+ "cases": {
+  "c01_json": {
+   "issues": [
+    4,
+    5
+   ],
+   "checks": [
+    {
+     "issue": 4,
+     "desc": "search --json rc=0 and stdout is pure JSON Lines",
+     "ok": true
+    },
+    {
+     "issue": 4,
+     "desc": "every event has v/event/session(str)/at(YYYY-MM-DDTHH:MM:SSZ)",
+     "ok": true
+    },
+    {
+     "issue": 4,
+     "desc": "search event carries warnings[] (JSON, not stderr-only)",
+     "ok": true
+    },
+    {
+     "issue": 4,
+     "desc": "last event is done with command/summary",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "search --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "next --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "refine --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "outline --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "read --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "engines-list --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "engines-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "engines-validate --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "engines-test-dry --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "engines-test --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "network-list --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "network-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "network-validate --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "filters-list --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "filters-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "filters-validate --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "config-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "config-explain --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "config-path --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "config-init --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "config-validate --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "doctor --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "quota-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "quota-check --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "quota-reset --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "history-list --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "history-show --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "history-grep --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "history-export --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    },
+    {
+     "issue": 5,
+     "desc": "history-clear --json emits structured events ending in done/error (rc=0)",
+     "ok": true
+    }
+   ]
+  },
+  "c02_refine": {
+   "issues": [
+    7,
+    47
+   ],
+   "checks": [
+    {
+     "issue": 7,
+     "desc": "setup search ok",
+     "ok": true
+    },
+    {
+     "issue": 7,
+     "desc": "refine --json emits a refine event",
+     "ok": true
+    },
+    {
+     "issue": 7,
+     "desc": "refine event carries previousQuery == 'base'",
+     "ok": true
+    },
+    {
+     "issue": 47,
+     "desc": "same-query refine does NOT warn W4001",
+     "ok": true
+    },
+    {
+     "issue": 47,
+     "desc": "changed-query refine warns W4001 exactly",
+     "ok": true
+    },
+    {
+     "issue": 7,
+     "desc": "second refine previousQuery tracks prior query",
+     "ok": true
+    },
+    {
+     "issue": 7,
+     "desc": "refine is recorded in history (type=refine)",
+     "ok": true
+    },
+    {
+     "issue": 7,
+     "desc": "no off-spec --previous flag in search --help",
+     "ok": true
+    }
+   ]
+  },
+  "c03_errors": {
+   "issues": [
+    9,
+    41,
+    23
+   ],
+   "checks": [
+    {
+     "issue": 9,
+     "desc": "read R1 without session -> E5001 (spec code)",
+     "ok": true
+    },
+    {
+     "issue": 9,
+     "desc": "failed target resolution creates no session",
+     "ok": true
+    },
+    {
+     "issue": 9,
+     "desc": "next without session -> E5001 with a search hint",
+     "ok": true
+    },
+    {
+     "issue": 41,
+     "desc": "E1003 detail names the missing ID",
+     "ok": true
+    },
+    {
+     "issue": 41,
+     "desc": "E1003 hint lists the available IDs and recovery",
+     "ok": true
+    },
+    {
+     "issue": 23,
+     "desc": "error message is always English (no CJK)",
+     "ok": true
+    },
+    {
+     "issue": 23,
+     "desc": "error event uses the hint field",
+     "ok": true
+    },
+    {
+     "issue": 23,
+     "desc": "deprecated ui.locale warns W1002 with the key path",
+     "ok": true
+    }
+   ]
+  },
+  "c04_redact": {
+   "issues": [
+    12
+   ],
+   "checks": [
+    {
+     "issue": 12,
+     "desc": "network-error detail redacts the engine URL api_key",
+     "ok": true
+    },
+    {
+     "issue": 12,
+     "desc": "displayed result URL redacts the token param (text)",
+     "ok": true
+    },
+    {
+     "issue": 12,
+     "desc": "JSON results[].url redacts the token param",
+     "ok": true
+    },
+    {
+     "issue": 12,
+     "desc": "engines show --json hides the literal secret",
+     "ok": true
+    },
+    {
+     "issue": 12,
+     "desc": "engines show --raw hides the literal secret",
+     "ok": true
+    }
+   ]
+  },
+  "c05_labels": {
+   "issues": [
+    37
+   ],
+   "checks": [
+    {
+     "issue": 37,
+     "desc": "first page labels R1..R7 (limit 7), no R8",
+     "ok": true
+    },
+    {
+     "issue": 37,
+     "desc": "header shows the displayed range 1-7",
+     "ok": true
+    },
+    {
+     "issue": 37,
+     "desc": "next page labels start at R8 (8-14)",
+     "ok": true
+    },
+    {
+     "issue": 37,
+     "desc": "read R8 resolves the on-screen R8 (doc 8, not doc 1)",
+     "ok": true
+    }
+   ]
+  },
+  "c06_limit_footer": {
+   "issues": [
+    38,
+    42
+   ],
+   "checks": [
+    {
+     "issue": 38,
+     "desc": "--limit 3 shows R1..R3 with an honest footer",
+     "ok": true
+    },
+    {
+     "issue": 38,
+     "desc": "next after --limit 3 continues at R4 (no skip to R11)",
+     "ok": true
+    },
+    {
+     "issue": 42,
+     "desc": "history records the next operation (type=next)",
+     "ok": true
+    },
+    {
+     "issue": 42,
+     "desc": "history search entry carries the engine id (not null)",
+     "ok": true
+    },
+    {
+     "issue": 38,
+     "desc": "per-host omissions are reported in the footer",
+     "ok": true
+    },
+    {
+     "issue": 38,
+     "desc": "JSON search event reports the filtered count",
+     "ok": true
+    },
+    {
+     "issue": 38,
+     "desc": "--limit 0 is rejected with an error event",
+     "ok": true
+    },
+    {
+     "issue": 38,
+     "desc": "--page 0 is rejected with an error event",
+     "ok": true
+    }
+   ]
+  },
+  "c07_session": {
+   "issues": [
+    39,
+    43
+   ],
+   "checks": [
+    {
+     "issue": 39,
+     "desc": "quota show without a session creates no phantom session",
+     "ok": true
+    },
+    {
+     "issue": 39,
+     "desc": "search creates exactly one session",
+     "ok": true
+    },
+    {
+     "issue": 39,
+     "desc": "quota show without --session resumes the last session",
+     "ok": true
+    },
+    {
+     "issue": 39,
+     "desc": "unknown --session -> E5001 and creates no state",
+     "ok": true
+    },
+    {
+     "issue": 43,
+     "desc": "counters.json sessionKey == the search session",
+     "ok": true
+    },
+    {
+     "issue": 43,
+     "desc": "engines test (live) does not swap the sessionKey",
+     "ok": true
+    },
+    {
+     "issue": 43,
+     "desc": "session.searches is monotonic across engines test",
+     "ok": true
+    }
+   ]
+  },
+  "c08_state_dir": {
+   "issues": [
+    40
+   ],
+   "checks": [
+    {
+     "issue": 40,
+     "desc": "config path lists <state-dir>/settings.json",
+     "ok": true
+    },
+    {
+     "issue": 40,
+     "desc": "state-dir settings.json is applied (search.limit=2)",
+     "ok": true
+    },
+    {
+     "issue": 40,
+     "desc": "doctor --no-network passes (rc=0, checks present)",
+     "ok": true
+    },
+    {
+     "issue": 40,
+     "desc": "doctor version line prints rustc exactly once",
+     "ok": true
+    }
+   ]
+  },
+  "c09_history_clear": {
+   "issues": [
+    62
+   ],
+   "checks": [
+    {
+     "issue": 62,
+     "desc": "setup: two search entries in distinct seconds",
+     "ok": true
+    },
+    {
+     "issue": 62,
+     "desc": "clear --before reports removed == 1 (real count)",
+     "ok": true
+    },
+    {
+     "issue": 62,
+     "desc": "exactly one delete record is appended",
+     "ok": true
+    },
+    {
+     "issue": 62,
+     "desc": "the newer entry survives, the older is gone",
+     "ok": true
+    }
+   ]
+  },
+  "c10_quota_misc": {
+   "issues": [
+    44,
+    61
+   ],
+   "checks": [
+    {
+     "issue": 61,
+     "desc": "warn policy: 1/2 search -> no W5005",
+     "ok": true
+    },
+    {
+     "issue": 61,
+     "desc": "warn policy: 2/2 search -> no W5005",
+     "ok": true
+    },
+    {
+     "issue": 61,
+     "desc": "warn policy: 3rd search (2+1>2) -> W5005 but allowed",
+     "ok": true
+    },
+    {
+     "issue": 44,
+     "desc": "quota check exceeded message shows the requested amount",
+     "ok": true
+    },
+    {
+     "issue": 61,
+     "desc": "quota check rejects an unknown --kind",
+     "ok": true
+    },
+    {
+     "issue": 44,
+     "desc": "--color --json emits a standalone W1001 warnings event",
+     "ok": true
+    },
+    {
+     "issue": 44,
+     "desc": "read --help explains the target",
+     "ok": true
+    }
+   ]
+  },
+  "c11_cache": {
+   "issues": [
+    55,
+    60
+   ],
+   "checks": [
+    {
+     "issue": 55,
+     "desc": "first search hits the stub once",
+     "ok": true
+    },
+    {
+     "issue": 55,
+     "desc": "identical second search is served from cache (0 requests)",
+     "ok": true
+    },
+    {
+     "issue": 55,
+     "desc": "config show exposes cache.searchResults",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "first document fetch hits the stub once",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "second document fetch is served from cache (0 requests)",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "--no-cache bypasses the document cache (fresh request)",
+     "ok": true
+    }
+   ]
+  },
+  "c12_document_pages": {
+   "issues": [
+    60,
+    48
+   ],
+   "checks": [
+    {
+     "issue": 60,
+     "desc": "setup search ok",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "outline contains the real H2",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "ATX inside a code fence is NOT a heading",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "~~~ fence is kept intact (open + close)",
+     "ok": true
+    },
+    {
+     "issue": 48,
+     "desc": "JSON document event carries untrusted=true",
+     "ok": true
+    },
+    {
+     "issue": 48,
+     "desc": "JSON content event carries untrusted=true",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "read --max-chars truncates (truncated=true)",
+     "ok": true
+    }
+   ]
+  },
+  "c13_network_doctor": {
+   "issues": [
+    58,
+    56
+   ],
+   "checks": [
+    {
+     "issue": 58,
+     "desc": "HTTP 401 -> E4003 (exit 4), no retry with a retry profile",
+     "ok": true
+    },
+    {
+     "issue": 58,
+     "desc": "HTTP 403 with retry profile -> E4003, exactly 1 request (no retry)",
+     "ok": true
+    },
+    {
+     "issue": 58,
+     "desc": "401 -> E4003 even when engine errorWhen maps 401 to no-results",
+     "ok": true
+    },
+    {
+     "issue": 56,
+     "desc": "doctor reachability probe: HEAD, exactly 1 request, rc=0",
+     "ok": true
+    },
+    {
+     "issue": 56,
+     "desc": "doctor 503 probe: no retry even with a retry profile (1 request)",
+     "ok": true
+    }
+   ]
+  },
+  "c14_engines": {
+   "issues": [
+    57,
+    56
+   ],
+   "checks": [
+    {
+     "issue": 57,
+     "desc": "request.encoding=shift_jis: query bytes are shift_jis (roundtrip)",
+     "ok": true
+    },
+    {
+     "issue": 57,
+     "desc": "enabled=false is listed as disabled (not silently enabled)",
+     "ok": true
+    },
+    {
+     "issue": 57,
+     "desc": "selecting a disabled engine errors (no search event)",
+     "ok": true
+    },
+    {
+     "issue": 57,
+     "desc": "unknown template var in request.body fails engines validate",
+     "ok": true
+    },
+    {
+     "issue": 56,
+     "desc": "duplicate engine id warns W4002",
+     "ok": true
+    },
+    {
+     "issue": 56,
+     "desc": "W4002 names the id first, then the path (no arg swap)",
+     "ok": true
+    }
+   ]
+  },
+  "c15_config_agent": {
+   "issues": [
+    59,
+    64
+   ],
+   "checks": [
+    {
+     "issue": 59,
+     "desc": "network list falls back to the embedded default profile",
+     "ok": true
+    },
+    {
+     "issue": 59,
+     "desc": "filters list falls back to the embedded default set",
+     "ok": true
+    },
+    {
+     "issue": 59,
+     "desc": "a corrupt network profile fails at startup with E1003",
+     "ok": true
+    },
+    {
+     "issue": 59,
+     "desc": "config validate emits a diagnostics event",
+     "ok": true
+    },
+    {
+     "issue": 64,
+     "desc": "engines test (live) emits a search event",
+     "ok": true
+    },
+    {
+     "issue": 64,
+     "desc": "engines test --dry-run emits a diagnostics event",
+     "ok": true
+    },
+    {
+     "issue": 64,
+     "desc": "config init emits a config event",
+     "ok": true
+    },
+    {
+     "issue": 64,
+     "desc": "refine emits a refine event",
+     "ok": true
+    }
+   ]
+  },
+  "c16_secrets": {
+   "issues": [
+    50,
+    51
+   ],
+   "checks": [
+    {
+     "issue": 50,
+     "desc": "redirect chain: embedded secret URL stays masked (W4006 path)",
+     "ok": true
+    },
+    {
+     "issue": 50,
+     "desc": "malformed URL (bad port): userinfo never in search output",
+     "ok": true
+    },
+    {
+     "issue": 50,
+     "desc": "malformed URL: no R1 resolvable, no userinfo in error",
+     "ok": true
+    },
+    {
+     "issue": 50,
+     "desc": "robots denial (E2006) masks the secret path param",
+     "ok": true
+    },
+    {
+     "issue": 50,
+     "desc": "userinfo finalUrl does not leak into relative links / output",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "extraction-failure preview (W4004/E4004) masks JSON body secrets",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "429 -> E4003 and secret header params stay masked",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "server-echoed literal auth header never appears in output",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "engines show --raw masks the literal auth header value",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "form body: template expanded, not double-encoded",
+     "ok": true
+    },
+    {
+     "issue": 51,
+     "desc": "form body: non-secret fields intact, apiKey value masked",
+     "ok": true
+    }
+   ]
+  },
+  "c17_interactive": {
+   "issues": [
+    63
+   ],
+   "checks": [
+    {
+     "issue": 63,
+     "desc": "query prompt goes to stderr (not stdout)",
+     "ok": true
+    },
+    {
+     "issue": 63,
+     "desc": "session banner goes to stderr",
+     "ok": true
+    },
+    {
+     "issue": 63,
+     "desc": "interactive search renders results on stdout",
+     "ok": true
+    },
+    {
+     "issue": 63,
+     "desc": "menu chrome (query edit menu) stays on stderr",
+     "ok": true
+    },
+    {
+     "issue": 63,
+     "desc": "no result labels leak to stderr",
+     "ok": true
+    },
+    {
+     "issue": 63,
+     "desc": "q quits the interactive mode cleanly (rc=0)",
+     "ok": true
+    }
+   ]
+  },
+  "c18_docs": {
+   "issues": [
+    21,
+    53,
+    54,
+    64
+   ],
+   "checks": [
+    {
+     "issue": 21,
+     "desc": "README quota text no longer says 600\u79d2",
+     "ok": true
+    },
+    {
+     "issue": 53,
+     "desc": "README states the embedded-asset fallback (no startup failure)",
+     "ok": true
+    },
+    {
+     "issue": 21,
+     "desc": "GUIDE.md template residue removed",
+     "ok": true
+    },
+    {
+     "issue": 54,
+     "desc": "designs/overview.md: no phantom module core/view.rs",
+     "ok": true
+    },
+    {
+     "issue": 21,
+     "desc": "configuration.md: unimplemented --profile removed",
+     "ok": true
+    },
+    {
+     "issue": 21,
+     "desc": "history.md spec: unimplemented --with-body removed",
+     "ok": true
+    },
+    {
+     "issue": 23,
+     "desc": "errors.md documents E2007 as unissued",
+     "ok": true
+    },
+    {
+     "issue": 64,
+     "desc": "agent-integration.md event table covers refine + config init",
+     "ok": true
+    },
+    {
+     "issue": 60,
+     "desc": "cli-interface.md documents read --extract-mode",
+     "ok": true
+    },
+    {
+     "issue": 21,
+     "desc": "bundled default quota window is 60 min (matches README)",
+     "ok": true
+    }
+   ]
+  }
+ },
+ "total_checks": 148,
+ "failed_checks": 0
+}

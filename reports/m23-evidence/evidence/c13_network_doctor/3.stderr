@@ -1,0 +1,5 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+warning: W1002 ew: unknown key errorWhen (kept)
+error: E4003 rate limited or blocked
+  detail: HTTP 401
+  hint: wait and retry

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "id": "retry403",
+  "description": "Probe profile: retry enabled incl. 403 (M23 #58 must NOT retry 401/403).",
+  "timeoutConnectMs": 3000,
+  "timeoutTotalMs": 30000,
+  "maxBytes": 1048576,
+  "maxRedirects": 5,
+  "redirectPolicy": "follow",
+  "userAgent": "llmsearch-m23-evidence",
+  "headers": { "Accept": "application/json,text/html" },
+  "compression": ["gzip"],
+  "httpVersion": "auto",
+  "minIntervalMs": 50,
+  "maxConcurrency": 1,
+  "retry": { "enabled": true, "maxAttempts": 3, "backoffMs": 100, "backoffFactor": 2.0, "maxBackoffMs": 1000, "jitterMs": 0, "onStatus": [401, 403, 503], "onError": ["timeout", "connect"], "respectRetryAfter": true },
+  "tls": { "verify": true, "caFile": "" },
+  "robots": { "respect": false, "ttlMinutes": 60, "userAgentToken": "llmsearch", "onError": "allow", "maxBytes": 524288 }
+}

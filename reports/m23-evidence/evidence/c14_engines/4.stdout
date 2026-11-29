@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"","at":"2026-11-29T09:44:53Z","code":"E1004","message":"invalid configuration value","hint":"run `config validate` / `engines validate`","details":"bad: unknown template variable {{unknownvar}}","warnings":[]}

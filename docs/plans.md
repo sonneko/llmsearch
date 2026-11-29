@@ -9,8 +9,8 @@
 <!-- SYNC:START project-status -->
 | 区分 | 状態 | 対象範囲 | 参照 |
 |---|---|---|---|
-| 初期マイルストーン | 完了 | プロジェクトセットアップ・ドキュメント管理規則の策定 | `REF:docs/history.md` |
-| 仕様策定（M1） | 改訂中 | Rust・全 JSON 設定・エンジン非依存への仕様改訂（v2） | `REF:docs/specifications/engine-definitions.md` |
+| 初期マイルストーン | 完了 | プロジェクトセットアップ・ドキュメント管理規則の策定 | `REF:docs/plans.md#m0-setup` |
+| 仕様策定（M1） | 改訂中 | Rust・全 JSON 設定・エンジン非依存への仕様改訂（v2） | `REF:docs/plans.md#m1-spec`, `REF:docs/specifications/engine-definitions.md` |
 | 実装（M2） | 完了 | ポート・`core`・アダプタ・ユースケース・UI・同梱アセット | `REF:docs/plans.md#m2-implement` |
 | 品質強化（M3） | 完了 | アーキテクチャ検査・契約テスト・結合テスト・容量管理 | `REF:docs/plans.md#m3-hardening` |
 | リリース準備（M4） | 完了 | README・開発者ガイド・CI・v0.1.0 のタグ付けとリリース | `REF:docs/plans.md#m4-release` |
@@ -22,9 +22,16 @@
 | 表示言語とエンジン言語（M10） | 完了 | CLI メッセージの全英語化・嘘をつく `ui.locale` の削除・`search.language` の追加 | `REF:docs/plans.md#m10-english-and-language` |
 | 配布互換ゲート（M11） | 完了 | CI の Build & Distribution Compatibility の `E1003`（ステージした `assets/` の入れ子）を直し、同梱既定の解決を配布配置に依存させない | `REF:docs/plans.md#m11-distribution-assets` |
 | ドキュメントとソースの同期（M12） | 完了 | docs 全 31 本の総点検・未実装仕様の切り分け・`GUIDE.md` の統合・未使用コードの削除 | `REF:docs/plans.md#m12-docs-source` |
+| 実機監査と CLI・状態整合修正（M13〜M14） | 完了（PR #45 マージ済み） | Issue #37〜#44（ページング識別子・セッション再開・クォータ・doctor・表示整合）の洗い出しと修正 | `REF:docs/plans.md#m14-audit-fixes` |
 | M5 棚卸し残課題の再監査（M15） | 完了（PR #46 マージ済み） | Issue #4/#5/#7/#9/#12/#21/#23 の仕様・設計・実装・回帰検証 | `REF:docs/plans.md#m15-m5-residuals` |
-| 実環境検証のフォローアップ（M16） | 実装・ローカル検証完了（レビュー待ち） | 同一 refine の W4001 抑制（#47）・JSON 非信頼属性（#48）・Muse 検証記録 | `REF:docs/plans.md#m16-real-provider-followup` |
-| 仕様・実装整合修正（M22） | レビュー待ち | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
+| 実環境検証のフォローアップ（M16） | 完了（PR #49 マージ済み） | 同一 refine の W4001 抑制（#47）・JSON 非信頼属性（#48）・Muse 検証記録 | `REF:docs/plans.md#m16-real-provider-followup` |
+| 秘匿機能のスタブ検証と修正（M17） | 完了（PR #52 マージ済み） | G1 URL userinfo 成功系・埋込/不正 URL・robots 拒否（#50）と G2 応答ヘッダ・JSON/form body 秘匿・過剰変換修正（#51） | `REF:docs/plans.md#m17-secret-redaction-validation` |
+| ゼロ前提の全量同期監査（M18） | 完了（PR #65 マージ済み） | 全仕様・設計・補助文書と `develop`（`0326c1a`）の再照合、Issue #53〜#64 起票、文書側の誤記・設計乖離修正 | `REF:docs/plans.md#m18-zero-assumption-sync-audit` |
+| 監査指摘の実装修正（M19） | 完了（PR #66 マージ済み） | M18 の P0 Issue #62: `history clear` の全件消去と件数・`refine` 要約・永続化パス・セッション隔離 | `REF:docs/plans.md#m19-audit-remediation` |
+| 監査指摘の実装修正 II（M20） | 完了（PR #67 マージ済み） | M18 の P1 Issue #57〜#60: エンジン定義・テンプレート／HTTP・ネットワーク・検索 URL／設定・プロファイル／文書・キャッシュ・コンテキスト | `REF:docs/plans.md#m20-audit-remediation-2` |
+| 監査指摘の実装修正 III（M21） | 完了（PR #68 マージ済み） | M18 の P2 Issue #55/#61/#63: 検索結果キャッシュと設定／クォータ管理／対話モード | `REF:docs/plans.md#m21-audit-remediation-3` |
+| 仕様・実装整合修正（M22） | 完了（PR #69 マージ済み） | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
+| 未対応 Issue の closeout とトップレベル文書の状態復元（M23） | 進行中 | open Issue 31 件の実行検証（closeout）・M21 退行で失われた M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリの復元・`M010`〜`M022` 欠落エントリの補記・行/アンカー整合の機械検査（rule-8）導入 | `REF:docs/plans.md#m23-closeout-docsync` |
 <!-- SYNC:END project-status -->
 
 ---
@@ -118,6 +125,13 @@
 | #21 docs の誤記・残骸 | README のクォータ記述・`--profile`・`--no-filter=all`・`with-body`・`read --heading`・`context.max_chars`（仕様側）・`text/plain`（仕様側）は修正済み。残りは `GUIDE.md` で、M12 で削除・統合した | 解消済み |
 | #23 `hint` / `E2007` / locale | `AppError.hint` を設定（4 箇所）・表示（`Renderer::error`）し、実測でも hint が出る。`E2007` は発行箇所ゼロで仕様も「発行しない」と明記。メッセージは全英語・locale 設定なし | 解消済み |
 
+<a id="m14-audit-fixes"></a>
+### M13〜M14: 実機監査と CLI・状態整合修正
+
+- [x] 実機監査（`127.0.0.1` ループバックスタブ。外部ネットワーク不使用）で Issue #37〜#44 を特定し一括修正した（PR #45。`REF:tests/m14.rs` で回帰固定）
+- [x] 詳細な作業内容・判断理由・計測結果は `REF:docs/history.md` の `MILESTONE:M014` エントリへ移管済み
+- 状態: 完了。
+
 <a id="m15-m5-residuals"></a>
 ### M15: M5 棚卸し残課題の再監査
 
@@ -157,7 +171,7 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
 - [x] README・ガイド・仕様・設計全体を再検索し、実装との不一致を修正
 - [x] OS 割り当てポートの `127.0.0.1` 自作スタブで実バイナリを検証。外部サイトには接続しない
 - [x] `bash scripts/verify.sh --quick`（docs / release-gate / fmt-check / clippy / all-target tests）と `git diff --check` を実行
-- [x] 7 Issue を `Closes` する `develop` 向け PR #46 を作成（未マージ）
+- [x] 7 Issue を `Closes` する `develop` 向け PR #46 を作成（マージ済み）
 
 ## 3. フェーズ別実行順序
 
@@ -266,8 +280,71 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
 - 仕様: 同一 refine の W4001 抑制（#47）、JSON content/document に boolean `untrusted: true` を追加（#48）。既存本文・文字数・v=1 は維持。
 - 設計: usecases/search.rs の警告条件、ui/commands.rs の 2 種のイベント生成だけを変更。テキスト境界と秘匿化は維持。
 - 実装・検証: `tests/m16.rs` の loopback HTTP スタブと実プロセスで refine の変更あり／なし、quiet・非 quiet 警告伝播、outline/read の非信頼属性、テキスト境界、機微 query 秘匿と通常 query 保持を検証する。既存回帰テスト・fmt・clippy も実行する。
-- 状態: 実装済み、ローカル回帰検証完了。
-- CI と実環境記録を分離し、userinfo 成功系の実サイト検証は未検証のまま残す。PR は develop 向け、自己マージしない。
+- 状態: 完了（PR #49 として `develop` にマージ済み、2026-11-26）。
+- CI と実環境記録を分離し、userinfo 成功系の実サイト検証は未検証のまま残す。
+
+<a id="m17-secret-redaction-validation"></a>
+### M17: M5 秘匿機能のローカルスタブ検証と修正
+
+- 前提: Muse のローカル検証（`develop` `5db4708` / 2026-11-26）で未確認だった G1（URL userinfo 成功系を含む秘匿）と G2（ヘッダ・JSON body・form body の秘匿および過剰マスク有無）を `127.0.0.1` ループバック HTTP スタブと実バイナリで検証する。実サイトへは接続しない。
+- 起票 Issue:
+  - Issue #50（G1）: `W4006` リダイレクト展開警告の埋込 URL userinfo/秘匿引数漏れ、`E2005` / `E1002` 等の不正・テンプレート・非 HTTP URL の `userinfo@` 漏れ、`RobotsGate` `E2006` の相対パス秘匿引数漏れ、リダイレクト先 userinfo URL での相対リンク認証情報伝播。
+  - Issue #51（G2）: `eval.rs` の抽出不一致プレビュー（`W4004` / `E4004`、リトライ後成功や 200 文字途中切断を含む）での応答 JSON body・form body・HTTP ヘッダ行の秘匿漏れ、`E3002` 等の応答ヘッダパラメータ（`; token=...`）漏れ、定義・プロファイル内固定秘匿値の収集統一と `filters show` への `redact_json` 適用、`engines show` における form body テンプレート `{{query}}` の `%7B%7Bquery%7D%7D` 過剰変換。
+- 仕様・設計: `agent-integration` §4.2 および `document-fetching` §3.1 を同期し、後方互換性（既存フィールド・イベント形式・通常クエリ/通常ヘッダ/通常 JSON・form 値の非破壊）を維持する。
+- 実装順序:
+  1. `src/core/url.rs`: ネスト URL クエリ値の再帰秘匿化と、構文エラー・任意スキーム URL 様トークンのフォールバック秘匿化関数を追加し、`parse` の `E2005` 詳細にも適用する。
+  2. `src/core/secret.rs`: `redact_display_text` の任意スキーム・不正 URL 対応、`redact_header_params` の追加、`redact_body` の JSON / form（非秘匿セグメント無変換）/ HTTP ヘッダ行 / 埋込断片対応、`is_sensitive_json_key` の認証トークン系キー拡充、エンジン定義・ネットワークプロファイルからの固定秘匿値収集統一を行う。
+  3. `src/core/markdown.rs`: `absolutize` で基底 URL から `username` / `password` を除去してから相対リンクを解決する。
+  4. `src/adapters/robots.rs`・`src/adapters/http.rs`・`src/adapters/extract/mod.rs`・`src/adapters/engine/eval.rs`・`src/usecases/**`・`src/ui/**`: `E2006` 拒否パス秘匿化、ヘッダパラメータ秘匿化、`W4004` / `E4004` 切り詰め前の `redact_body` 適用、`engines::describe` 要約 URL 秘匿化、`filters show` の `redact_json` 適用、統一 redaction list の配線を実装する。
+  5. 検証・記録: CI 再現可能な `REF:tests/m17.rs`（`127.0.0.1` OS 割り当てポートのループバックスタブ＋実バイナリ検証）と単体テストを追加し、`REF:reports/m17-validation.md`、`REF:docs/handoff.md`、`REF:docs/history.md` を更新して品質ゲートを通過させたうえで `develop` 向け PR を作成する（自己マージしない）。
+- 状態: 完了（PR #52 として `develop` にマージ済み、2026-11-27）。Issue #50 / #51 解消。
+
+<a id="m18-zero-assumption-sync-audit"></a>
+### M18: ゼロ前提の全量同期監査
+
+- 前提: 過去の監査結果を前提とさず、`develop`（`0326c1a`）の全仕様書 15 本・全設計書 15 本・`REF:README.md`・`REF:docs/developers.md`・本計画・`REF:docs/handoff.md`・`REF:docs/history.md` を `src/`・`tests/`・`assets/`・`scripts/`・`build.rs` と全行照合した。実証は実バイナリ＋`127.0.0.1` ループバック HTTP スタブ・PTY・`no-assets` 隔離配置のみ（外部サイト接続ゼロ）。
+- 起票: GitHub Issue #53〜#64（12 件）。立証ログと対応表は `REF:reports/m18-validation.md`。
+- 処分:
+  - 本 PR で修正（文書側同期・ソース不変更）: #53（トップレベル文書）、#54（全 15 設計書の架空パス・型名）、#64 の一部（`agent-integration.md` §2.2 のイベント・コマンド表）。
+  - M19 バックログ（実装側・`src/` 未修正）: #62（P0）→ #57 / #58 / #59 / #60（P1）→ #55 / #61 / #63（P2）→ #56 と #64 残（`content.omittedChildren`、P3）。
+  - 意図的な仕様変更（Issue 対象外）: M10 / M14 / M15 / M16 / M17 由来 5 項目を `REF:reports/m18-validation.md` §4 に記録。
+- 状態: 完了（PR #65 として `develop` にマージ済み、2026-11-27）。
+
+<a id="m19-audit-remediation"></a>
+### M19: 監査指摘の実装修正
+
+- 範囲: M18 が確定した Issue #55〜#64 の実装側バグ・未接続機能・仕様確認事項の `src/` 修正と、各項目のループバックスタブ／PTY 回帰テスト追加。
+- 優先順位（M18 監査で確定）:
+  1. P0: #62 — `history clear` の `--before` 無視（全件消去）・削除件数 0 固定、`Refine` 要約、隔離ファイル名。
+  2. P1: #60 — 文書キャッシュ無効化無視・`~~~` フェンス閉じ誤り・ATX 見出し誤認・`read` オプション無視。
+  3. P1: #57 — `request.encoding` 破棄・`enabled=false` 無視・`request.body` 変数未検証・`{{apiKey}}` 未配線。
+  4. P1: #58 — HTTP `401` の `E2003` 化・`403` 無条件再試行・`onError` 混同・相対 URL 自動解決・秘匿部分一致誤爆。
+  5. P1: #59 — `network` / `filters` の埋め込み既定・`--state-dir`・起動時検証・`config validate` 範囲。
+  6. P2: #61 — `onExceed="warn"` 誤警告・`quota check --kind` 値域・`quota reset` 空セッション ID。
+  7. P2: #63 — 対話モードのストリーム違反・ページ送り無視・`4) Edit the query` 挙動。
+  8. P2: #55 — 休眠設定フィールド・検索結果キャッシュ等の機能化（仕様維持を確認のうえ）。
+  9. P3: #56 — 未発行エラーコード 5 件・`W4002` 引数逆転・`doctor` の HTTP GET と `rustc` 重複表記。
+  10. P3: #64 残 — `content.omittedChildren` の出力。
+- 規律: 後方互換の出力契約（`v: 1`・イベント形式・CLI オプション）を変更しない。仕様書 → 設計書 → ソース → テストの順で同期し、PR は自己マージしない。
+- 実施: 範囲が大きいこととレビュー粒度を揃えるため 4 工程に分割して実行した（P0 #62 → 本 M19、P1 #57〜#60 → M20、P2 #55/#61/#63 → M21、P3 #56 と #64 残 → M22）。
+- 状態: 完了（PR #66 として `develop` にマージ済み、2026-11-28。#62 解消）。
+
+<a id="m20-audit-remediation-2"></a>
+### M20: 監査指摘の実装修正 II（P1: Issue #57〜#60）
+
+- 前提: M19 バックログの P1 群。分割の理由は `REF:docs/plans.md#m19-audit-remediation` 参照。
+- 修正: `request.encoding` の破棄・`enabled=false` 無視・`request.body` 変数未検証（#57）、HTTP `401` の分類・`403` 再試行・`onError` 混同・相対 URL 自動解決・秘匿の部分一致誤爆（#58）、埋め込み既定・`--state-dir`・起動時検証・`config validate` 範囲（#59）、文書キャッシュ無効化・`~~~` フェンス・ATX 見出し誤認・`read` オプション（#60）。
+- 検証: `REF:reports/m20-validation.md` と `REF:reports/m20-evidence/` に BEFORE/AFTER ループバック証拠。`REF:scripts/verify.sh --quick` 全ゲート。
+- 状態: 完了（PR #67 として `develop` にマージ済み、2026-11-28）。
+
+<a id="m21-audit-remediation-3"></a>
+### M21: 監査指摘の実装修正 III（P2: Issue #55/#61/#63）
+
+- 前提: M19 バックログの P2 群。分割の理由は `REF:docs/plans.md#m19-audit-remediation` 参照。
+- 修正: `cache.searchResults`・死に設定フィールド・title/snippet 切り詰め・`minIntervalMs`・`extractMode`・`omittedChildren`（#55）、`onExceed="warn"` の誤警告・`quota check --kind` 値域・`quota reset` のセッション ID（#61）、対話モードのストリーム分離・ページ送り・Edit the query・`refine` 経路（#63）。
+- 検証: `REF:reports/m21-validation.md` と `REF:reports/m21-evidence/` に BEFORE/AFTER ループバック証拠。`REF:scripts/verify.sh --quick` 全ゲート。
+- 退行注記: このセッションの環境再プロビジョニングにより古い `plans.md` / `handoff.md` / `history.md` が同コミットで上書きされ、M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリが失われた。M23 で復元（`REF:docs/plans.md#m23-closeout-docsync`）。
+- 状態: 完了（PR #68 として `develop` にマージ済み、2026-11-29）。
 
 <a id="m22-spec-impl-sync"></a>
 ### M22: 仕様・実装整合修正（Issue #56 / #64）
@@ -286,4 +363,22 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
   - `src/usecases/doctor.rs`: 到達性を診断専用プロファイル（再試行無効・3 秒固定）と `timeout_ms=3000` の `HEAD` 1 回で送信する。
   - `tests/m22.rs`: ループバックスタブで `HEAD` メソッド・1 回送信（再試行なし）・3 秒タイムアウト・`W4002` メッセージ・版数行を検証する。
 - 検証: `reports/m22-evidence/` の BEFORE（`5355c1c`）/ AFTER 実バイナリで d1〜d4 のループバックケースを差分確認し、`reports/m22-validation.md` に記録する。`scripts/verify.sh --quick`・全 `cargo test`・clippy を実行する。
-- 状態: 実装中。PR は develop 向け、自己マージしない。
+- 状態: 完了（PR #69 として `develop` にマージ済み、2026-11-29）。
+
+<a id="m23-closeout-docsync"></a>
+### M23: 未対応 Issue の closeout とトップレベル文書の状態復元
+
+- 前提: open な GitHub Issue 31 件（#4/#5/#7/#9/#12/#21/#23、#37〜#44、#47/#48、#50/#51、#53〜#64）はすべて修正が `develop` にマージ済みだが、closeout（検証記録に基づくクローズ判断）は行われていない（このリポジトリではユーザーが確認してクローズする運用）。また M21 コミット時の環境再プロビジョニングにより古いトップレベル文書がコミットされ、`plans.md` の M13〜M14 / M17〜M19 の記録、`handoff.md` の現行状態記述、`history.md` の `M014`〜`M018` エントリが失われ、`M010`〜`M012` と `M019`〜`M022` のエントリは未追記のままになっていた。
+- 仕様: `testing.md` §1.7「プロジェクト状態整合の受入基準」（行/アンカー双方向一致、状態とマージ状況の一致、引き継ぎ文書の現行性、履歴の完全性、closeout 記録の要件）。
+- 設計: `REF:docs/script/verify-docs.py` rule-8（`project-status` 行とマイルストーンアンカーの双方向一致検査）、closeout マトリクス `REF:reports/m23-validation.md` §3、closeout スイープ `REF:reports/m23-evidence/closeout.py`（`127.0.0.1` ループバックスタブ＋実バイナリ・再現可能）。
+- 実施:
+  1. `plans.md`: SYNC 行（M13〜M14 / M17〜M21）とセクション（M13〜M14 / M17〜M21）を復元し、M15（PR #46 マージ済み）・M16（PR #49 マージ済み）・M22（PR #69 マージ済み）の状態を訂正、M20 / M21 / M23 の記録を追加した。
+  2. `handoff.md`: §2 / §3 を現行セッション状態（ブランチ `arena/b7f10cc2-llmsearch`・M23）へ書き換えた。
+  3. `history.md`: 欠落エントリ（`M010`〜`M012`・`M019`〜`M023`）を補記し、失われた `M014`〜`M018` の原文を追記として復元した。
+  4. `verify-docs.py`: rule-8（行/アンカー双方向一致検査）を追加した。
+  5. `reports/m23-evidence/closeout.py`: open Issue 各件の決定論的な挙動をループバックスタブ＋実バイナリでアサーションし、全テストスイートの実行結果を記録した。
+- 受け入れ:
+  1. `python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` がすべて通過する。
+  2. closeout マトリクスが open Issue 31 件すべてを修正 PR・回帰テスト・スイープアサーションに対応付け、スイープが全件通過する。
+  3. Issue のクローズは行わない（ユーザーの作業）。報告で一括クローズ可能なリストを引継ぐ。
+- 状態: 進行中。PR は develop 向け、自己マージしない。

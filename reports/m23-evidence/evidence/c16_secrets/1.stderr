@@ -1,0 +1,3 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+warning: W4006 unwrapped 1 engine redirect URLs (e.g. http://127.0.0.1:59775/l/?uddg=http%3A%2F%2F***%3A***%40127.0.0.1%3A59775%2Fdocsecret%3Ftoken%3D***)
+session 20261129-094453-8673 (resume with --session 20261129-094453-8673)

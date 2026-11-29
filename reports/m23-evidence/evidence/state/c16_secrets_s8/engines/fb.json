@@ -1,0 +1,56 @@
+{
+ "schemaVersion": 1,
+ "id": "fb",
+ "name": "M23 fb",
+ "enabled": true,
+ "tags": [
+  "test"
+ ],
+ "network": "stub",
+ "request": {
+  "method": "POST",
+  "url": "http://127.0.0.1:59775/form",
+  "query": {},
+  "headers": {
+   "Accept": "application/json",
+   "X-Env": {
+    "value_env": "LLMSEARCH_M23_FORM_SECRET"
+   }
+  },
+  "encoding": "utf-8",
+  "body": "q={{query}}&api_key={{apiKey}}&normal=KEEP",
+  "contentType": "application/x-www-form-urlencoded"
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href",
+    "transform": [
+     "absolutize"
+    ]
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "paging": {
+  "style": "offset",
+  "offsetParam": "s",
+  "pageSize": 10,
+  "maxResults": 50,
+  "offsetStep": 10
+ },
+ "limits": {
+  "maxResults": 50,
+  "maxPageSize": 10,
+  "requiresApiKey": false
+ }
+}

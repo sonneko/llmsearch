@@ -1,0 +1,4 @@
+using session 20261129-094453-1197
+error: E2006 denied by robots.txt
+  detail: robots.txt on http://127.0.0.1:59775/ disallows /disallowed?token=***&normal=keep
+  hint: choose another URL, or check `network.robots.respect`
