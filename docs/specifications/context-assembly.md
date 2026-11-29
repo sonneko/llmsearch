@@ -60,7 +60,7 @@ ATX 見出し（行頭の `#`〜`######`）を対象とする。Setext 見出し
 
 ### 3.2 子見出しの扱い
 
-既定では子見出しの本文も含める（`--no-children` で除外。`--children` は既定の明示）。除外した場合は子見出しの件数を `omittedChildren` として JSON に載せる。
+既定では子見出しの本文も含める。子節の扱いの優先度は `--no-children` > `--children` > 設定 `context.includeChildren`（既定 `true`）である。除外した場合は子見出しの件数を `omittedChildren` として JSON の `content` イベントに載せ、テキスト出力では節本文の後に `(N child sections omitted)` の行を 1 行出す。
 
 ### 3.3 見出し行の扱い
 

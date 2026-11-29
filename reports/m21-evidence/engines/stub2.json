@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "stub2",
+  "name": "M21 Stub (second)",
+  "description": "Loopback stub engine for M21 evidence.",
+  "enabled": true,
+  "tags": [
+    "test"
+  ],
+  "network": "stub",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8631/search",
+    "query": {
+      "q": "{{query}}",
+      "s": "{{offset}}"
+    },
+    "headers": {
+      "Accept": "application/json"
+    },
+    "encoding": "utf-8"
+  },
+  "response": {
+    "kind": "json",
+    "items": {
+      "path": "results"
+    },
+    "fields": {
+      "title": {
+        "path": "title"
+      },
+      "url": {
+        "path": "href",
+        "transform": [
+          "absolutize"
+        ]
+      },
+      "snippet": {
+        "path": "snippet"
+      }
+    }
+  },
+  "paging": {
+    "style": "offset",
+    "offsetParam": "s",
+    "pageSize": 10,
+    "maxResults": 50,
+    "offsetStep": 10
+  },
+  "limits": {
+    "maxResults": 50,
+    "minIntervalMs": 3000,
+    "maxPageSize": 10,
+    "requiresApiKey": false
+  }
+}

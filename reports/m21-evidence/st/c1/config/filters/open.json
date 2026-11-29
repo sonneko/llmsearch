@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "open",
+  "description": "Open filter set for loopback evidence (no per-host bias cap).",
+  "mode": "default",
+  "results": {
+    "deny": [],
+    "allow": [],
+    "require": [],
+    "maxResults": 60,
+    "maxPerHost": 10,
+    "diversity": false
+  },
+  "content": {
+    "stripSelectors": [],
+    "stripPatterns": [],
+    "stripLines": [],
+    "keepOnly": [],
+    "normalize": {
+      "collapseBlankLines": true,
+      "trimLineEnds": true,
+      "ensureTrailingNewline": true,
+      "decodeEntities": true
+    },
+    "minSectionChars": 0,
+    "dropEmptySections": true,
+    "maxHeadingDepth": 4
+  }
+}

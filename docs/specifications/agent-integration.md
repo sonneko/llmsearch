@@ -48,7 +48,7 @@ JSON の本文フィールドは `context.maxChars` に従う。出力サイズ�
 | `refine` | `query`, `previousQuery`, `results[]`, `warnings[]`, `quota` |
 | `document` | `documentId`, `url`, `finalUrl`, `title`, `site`, `chars`, `untrusted`, `warnings[]`, `quota`（`outline` / `read` の本文出力の前に必ず 1 回出る） |
 | `outline` | `documentId`, `depth`, `sections[]`, `totalChars`, `hidden`, `warnings[]` |
-| `content` | `documentId`, `sectionId`, `heading`, `level`, `text`, `chars`, `truncated`, `nextSectionId`, `url`, `untrusted`, `quota` |
+| `content` | `documentId`, `sectionId`, `heading`, `level`, `text`, `chars`, `truncated`, `nextSectionId`, `omittedChildren`, `url`, `untrusted`, `quota` |
 | `engines` | `engines[]`, `policy`（`engines list`。`policy` は `first-wins` などの安定した識別子。`engines[]` の `apiKey` は `not-required` / `configured` / `missing` の識別子、`apiKeyEnvs` は参照する環境変数名の一覧） |
 | `engine` | `id`, `variant`, `kind`, `definition`（`engines show`） |
 | `network` | `ids[]`, `active`（一覧）／`id`, `path`, `definition`（`network show`） |

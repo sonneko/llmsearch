@@ -141,8 +141,8 @@ S1    h1  Climate Adaptation Platform            (920 chars) ↓
 | `search <query>` | 検索して結果一覧を出力する | `--limit`（1〜30）, `--page`（1 始まり、有効な上限内） |
 | `next` | 直前の検索の次ページを取得する。既定ではセッションの `lastEngine` を継承し、グローバル `--engine` / `LLMSEARCH_ENGINE` があれば優先 | `--query`（セッションの直前クエリを上書きする） |
 | `refine <query>` | 検索語を変更して再検索する（変更前はセッションの直前クエリ）。エンジン継承・上書きは `next` と同じ | なし |
-| `outline <target>` | 文書を取得・変換し、見出し一覧を出力する | `--depth` |
-| `read <target>` | 節本文を出力する | `--section`, `--max-chars`, `--children` / `--no-children` |
+| `outline <target>` | 文書を取得・変換し、見出し一覧を出力する | `--depth`, `--extract-mode` |
+| `read <target>` | 節本文を出力する | `--section`, `--max-chars`, `--children` / `--no-children`, `--extract-mode` |
 | `history [list\|show\|grep\|export\|clear]` | 履歴の参照・出力・削除 | `--limit`, `--query`, `--type`, `--before`, `--yes`（`clear`） |
 | `history export` | 履歴を書き出す | `--format <形式>`（既定 `markdown`。`json` または `jsonl` で JSON Lines、それ以外は Markdown） |
 | `engines [list\|show\|validate\|test]` | エンジン定義の参照・検証・試行 | `show --raw`、`test --query`, `test --dry-run`, `test --raw` |
@@ -205,9 +205,9 @@ S1    h1  Climate Adaptation Platform            (920 chars) ↓
 
 - 数値メニューは 1 文字以上の数字を受け付け、Enter で確定する。前後の空白は無視する。
 - プロンプトは画面ごとに固定である: `query:` / `selection (e.g. 1,3 / 1-3 / R1):` / `depth (2-4):` / `section (e.g. D1:S3 / S3):`。
-- 検索語の編集（`4) Edit the query`）では空の `query:` を出し、空入力は何もせず現在の画面に留まる（`q` で終了）。
-- 1 語コマンドは大文字小文字を区別せずに解釈する: `q` / `quit` / `exit`、`h` / `?` / `help`、`b` / `back`、`n` / `next`、`r` / `refine`、`s` / `history`。画面ごとに有効なコマンドは異なり、検索語入力の画面では `h` 系がヘルプ（`commands: q=quit  n=next page  r=edit query  s=history  h=help`）を、それ以外は不正入力として扱う。`n` / `r` / `s` は結果一覧で、`b` は結果選択・アウトラインで有効である。
-- 解釈できない入力は `cannot parse the input (attempt {n} of 3 before returning)` を出し、3 回続くと検索結果メニューへ戻る（検索結果メニュー自身では同じ一覧を再表示する）。
+- 検索語の編集（`4) Edit the query`）では現在の検索語を初期値として表示する（`query: <現在の検索語>`）。空入力の Enter は初期値のままで再検索する（検索語が変わらないため `W4001` を出さない）。`q` で終了する。
+- 1 語コマンドは大文字小文字を区別せずに解釈する: `q` / `quit` / `exit`、`h` / `?` / `help`、`b` / `back`、`n` / `next`、`r` / `refine`、`s` / `history`。画面ごとに有効なコマンドは異なり、検索語入力の画面では `q` 系と `h` 系（`commands: q=quit  n=next page  r=edit query  s=history  h=help`）のみをコマンドとして認識し、他の 1 語トークンは不正入力、それ以外の入力（`!` 先頭の文字列を含む）はそのまま検索語として扱う。`n` / `r` / `s` は結果一覧で、`b` は結果選択・アウトラインで有効である。
+- 解釈できない入力は `cannot parse the input (attempt {n} of 3 before returning)` を出し、3 回連続すると検索結果メニューへ戻る（検索結果メニュー自身では同じ一覧を再表示する）。回数はそれぞれの成功した入力ごとに 0 に戻る。
 
 ### 5.2 表示幅
 

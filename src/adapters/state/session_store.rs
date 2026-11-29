@@ -8,7 +8,7 @@ use crate::core::config::quota::Counters;
 use crate::core::errors::{AppError, ErrorCode};
 use crate::core::model::DocumentMeta;
 use crate::core::session::SessionState;
-use crate::ports::state::{CounterStore, DocumentStore, SessionStore};
+use crate::ports::state::{CounterStore, DocumentStore, SearchCache, SessionStore};
 
 /// セッション JSON の保存・読み込み。
 pub struct FsSessionStore {
@@ -217,6 +217,59 @@ impl DocumentStore for FsDocumentStore {
 
     fn total_bytes(&self) -> Result<u64, AppError> {
         Ok(self.paths.total_bytes())
+    }
+}
+
+/// 検索結果キャッシュのファイル実装。
+///
+/// 文書キャッシュと同じ `documents/<key>/` 配下に `results.json` として
+/// 保存する（セッション状態のディレクトリ構成は変えない）。
+pub struct FsSearchCache {
+    paths: StatePaths,
+}
+
+impl FsSearchCache {
+    pub fn new(paths: StatePaths) -> Self {
+        Self { paths }
+    }
+
+    fn dir(&self, key: &str) -> PathBuf {
+        self.paths.documents().join(key)
+    }
+}
+
+impl SearchCache for FsSearchCache {
+    fn get(&self, key: &str) -> Result<Option<crate::core::search::CachedSearchResult>, AppError> {
+        let path = self.dir(key).join("results.json");
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let text = std::fs::read_to_string(&path).map_err(|e| {
+            AppError::with_detail(ErrorCode::E5002, format!("{}: {e}", path.display()))
+        })?;
+        // 破損したエントリはキャッシュミスとして扱う（破棄して再利用しない）。
+        match serde_json::from_str::<crate::core::search::CachedSearchResult>(&text) {
+            Ok(entry) => Ok(Some(entry)),
+            Err(_) => {
+                let _ = std::fs::remove_file(&path);
+                Ok(None)
+            }
+        }
+    }
+
+    fn put(
+        &self,
+        key: &str,
+        entry: &crate::core::search::CachedSearchResult,
+    ) -> Result<(), AppError> {
+        self.paths.ensure()?;
+        let dir = self.dir(key);
+        std::fs::create_dir_all(&dir).map_err(|e| {
+            AppError::with_detail(ErrorCode::E5002, format!("{}: {e}", dir.display()))
+        })?;
+        let text = serde_json::to_vec_pretty(entry)
+            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("serialization: {e}")))?;
+        write_atomic(&dir.join("results.json"), &text)
     }
 }
 

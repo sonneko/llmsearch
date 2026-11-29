@@ -44,7 +44,7 @@ robots.txt の判定（`REF:src/adapters/robots.rs`）は `send_blocking` の直
 
 状態: 実装完了（REF:src/adapters/extract/mod.rs, REF:src/core/convert.rs）
 
-`REF:src/core/convert.rs` の `convert(html, final_url, mode, content_filters) -> Result<Converted>` が唯一の変換経路で、ポートのトレイトは置かない。抽出方式は `ExtractMode`（`Density` / `Readability` / `Whole`）で選び、`usecases::document` が `Density` を渡す。
+`REF:src/core/convert.rs` の `convert(html, final_url, mode, content_filters) -> Result<Converted>` が唯一の変換経路で、ポートのトレイトは置かない。抽出方式は `ExtractMode`（`Density` / `Readability` / `Whole`）で選び、`usecases::document` が `settings.document.extract_mode` を渡す（既定 `Density`）。`read` / `outline` の `--extract-mode` は `REF:src/ui/commands.rs` の `apply_extract_mode_flag` が `settings.document.extract_mode` を 1 回分上書きする（指定時はフラグが優先。Issue #55: 従来は `Density` がハードコードされていた）。
 
 ### 2.2 手順
 

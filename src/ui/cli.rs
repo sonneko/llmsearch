@@ -118,6 +118,10 @@ pub enum Command {
         /// Outline depth, 2 to 4 (defaults to `context.outlineDepth`).
         #[arg(long)]
         depth: Option<u8>,
+        /// Extraction mode: density (default), readability, or whole.
+        /// Overrides `document.extractMode`.
+        #[arg(long, value_name = "MODE")]
+        extract_mode: Option<String>,
     },
     /// Print the text of a section.
     Read {
@@ -136,6 +140,10 @@ pub enum Command {
         /// Maximum characters to print.
         #[arg(long, value_name = "N")]
         max_chars: Option<usize>,
+        /// Extraction mode: density (default), readability, or whole.
+        /// Overrides `document.extractMode`.
+        #[arg(long, value_name = "MODE")]
+        extract_mode: Option<String>,
     },
     /// Browse, export, or clear the history.
     History {

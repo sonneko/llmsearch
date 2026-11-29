@@ -267,12 +267,17 @@ pub fn check(
         return QuotaDecision::Allowed { warn: false };
     }
     let mut over: Option<ExceedInfo> = None;
+    // 上限超過（ただし 2 倍未満）の場合だけ警告付きで許可する。
+    // 上限未達のままで警告を出さない（Issue #61: 従来は `onExceed=warn` 時
+    // に `over == None` であっても常に `warn: true` を返していた）。
+    let mut warned = false;
 
     let test = |scope: &'static str,
                 limits: &Limits,
                 used: u64,
                 resets_at: Option<String>,
-                over: &mut Option<ExceedInfo>| {
+                over: &mut Option<ExceedInfo>,
+                warned: &mut bool| {
         if let Some(limit) = limits.get(metric) {
             let hard = match policy.on_exceed {
                 OnExceed::Stop => limit,
@@ -287,6 +292,10 @@ pub fn check(
                     requested: amount,
                     resets_at,
                 });
+            } else if matches!(policy.on_exceed, OnExceed::Warn)
+                && used.saturating_add(amount) > limit
+            {
+                *warned = true;
             }
         }
     };
@@ -301,6 +310,7 @@ pub fn check(
         counters.day.get(metric),
         Some(day_reset),
         &mut over,
+        &mut warned,
     );
     if let Some(session) = session {
         test(
@@ -309,6 +319,7 @@ pub fn check(
             session.get(metric),
             None,
             &mut over,
+            &mut warned,
         );
     }
     test(
@@ -317,6 +328,7 @@ pub fn check(
         counters.total.get(metric),
         None,
         &mut over,
+        &mut warned,
     );
 
     for w in policy.window.iter() {
@@ -342,20 +354,14 @@ pub fn check(
             None => (0, None),
         };
         let scope: &'static str = "window";
-        test(scope, &w.limits, used, resets, &mut over);
+        test(scope, &w.limits, used, resets, &mut over, &mut warned);
     }
 
     match over {
-        None => QuotaDecision::Allowed {
-            warn: matches!(policy.on_exceed, OnExceed::Warn),
-        },
+        None => QuotaDecision::Allowed { warn: warned },
         Some(info) => {
-            if matches!(policy.on_exceed, OnExceed::Warn) {
-                // 2 倍に達した場合のみ停止（check 内で hard 判定済み）
-                QuotaDecision::Exceeded(info)
-            } else {
-                QuotaDecision::Exceeded(info)
-            }
+            // `onExceed=warn` でも 2 倍に達した場合は停止（check 内で hard 判定済み）。
+            QuotaDecision::Exceeded(info)
         }
     }
 }
@@ -516,19 +522,34 @@ mod tests {
         policy.day.searches = Some(1);
         let mut counters = Counters::default();
         let session = Usage::default();
+        // 上限未達（0+1 <= 1）は警告なしで許可する（Issue #61）。
+        match check(
+            &policy,
+            &counters,
+            Some(&session),
+            Metric::Searches,
+            1,
+            date,
+            utc,
+        ) {
+            QuotaDecision::Allowed { warn } => assert!(!warn),
+            other => panic!("unexpected: {other:?}"),
+        }
+        // 上限超過・2 倍未満（1+1 > 1, <= 2）は警告付きで許可。
         counters.day.searches = 1;
         match check(
             &policy,
             &counters,
             Some(&session),
             Metric::Searches,
-            0,
+            1,
             date,
             utc,
         ) {
             QuotaDecision::Allowed { warn } => assert!(warn),
             other => panic!("unexpected: {other:?}"),
         }
+        // 2 倍を超えたら（2+1 > 2）停止。
         counters.day.searches = 2;
         assert!(matches!(
             check(

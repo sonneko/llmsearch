@@ -8,7 +8,9 @@ use crate::adapters::config::{self as cfg, LoadOptions};
 use crate::adapters::engine::loader::{engine_dirs, load_registry};
 use crate::adapters::state::StatePaths;
 use crate::adapters::state::history_jsonl::JsonlHistory;
-use crate::adapters::state::session_store::{FsCounters, FsDocumentStore, FsSessionStore};
+use crate::adapters::state::session_store::{
+    FsCounters, FsDocumentStore, FsSearchCache, FsSessionStore,
+};
 use crate::core::config::filter::CompiledFilters;
 use crate::core::errors::{AppError, Check, Diagnostic, ErrorCode, WarningCode};
 use crate::core::secret::Secrets;
@@ -268,6 +270,7 @@ pub fn build(
                     .saturating_mul(1024 * 1024),
             ),
         ),
+        search_cache: Arc::new(FsSearchCache::new(paths.clone())),
         history: Arc::new(
             JsonlHistory::new(paths.clone())
                 .with_limits(
@@ -625,6 +628,14 @@ pub fn describe(app: &App, resolved: &Resolved) -> Vec<ConfigRow> {
         ("search.snippetChars", s.search.snippet_chars.to_string()),
         ("search.titleChars", s.search.title_chars.to_string()),
         ("search.language", s.search.language.clone()),
+        (
+            "document.extractMode",
+            match s.document.extract_mode {
+                crate::core::convert::ExtractMode::Density => "density".to_string(),
+                crate::core::convert::ExtractMode::Readability => "readability".to_string(),
+                crate::core::convert::ExtractMode::Whole => "whole".to_string(),
+            },
+        ),
         ("context.maxChars", s.context.max_chars.to_string()),
         ("context.outlineDepth", s.context.outline_depth.to_string()),
         (

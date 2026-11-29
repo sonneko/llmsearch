@@ -1,0 +1,1 @@
+Allowed: chars requests (amount 1000); day.chars 0/2000000 (remaining 2000000); policy default.

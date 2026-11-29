@@ -24,7 +24,7 @@
 
 状態: 実装完了（REF:src/core/config/quota.rs, REF:src/usecases/guard.rs, REF:src/ui/commands.rs）
 
-`Guard::check(metric, amount) -> Result<(), AppError>` が `core::config::quota::check` に委譲する。超過時は `ExceedInfo::to_error()` が `E5005` を作り、`detail` に `<scope>.<項目>: requested <要求量>, used <現在>/<上限> (projected <要求後>/<上限>)`（日次・窓ならリセット時刻付き）を入れる。`quota check` の許可時は `used/limit` と残量を返す。`onExceed=warn` は実効上限の 2 倍未満を許可して `W5005` を出す設計だが、現状 `PolicyAction::Warn` が上限未達でも `warn: true` を返す不具合があり Issue #61 で追跡する。
+`Guard::check(metric, amount) -> Result<(), AppError>` が `core::config::quota::check` に委譲する。超過時は `ExceedInfo::to_error()` が `E5005` を作り、`detail` に `<scope>.<項目>: requested <要求量>, used <現在>/<上限> (projected <要求後>/<上限>)`（日次・窓ならリセット時刻付き）を入れる。`quota check` の許可時は `used/limit` と残量を返す。`onExceed=warn` は `used + amount <= 2×limit` の範囲で許可し、`used + amount > limit` のときだけ `W5005` を出す（上限未達では警告を出さない。Issue #61: 従来は上限未達でも `warn: true` を返していた）。`2×limit` を超える要求は `onExceed=stop` と同じく `E5005` として拒否する。
 
 ---
 
@@ -120,13 +120,13 @@
 
 状態: 実装完了（REF:src/core/config/quota.rs, REF:src/usecases/guard.rs）
 
-`MetricUsage` は `name` / `used` / `limit: Option<u64>` / `resets_at` を持ち、`remaining()` は上限から使用量を差し引く。`quota show` はテキストで `used / limit (remaining N)` を出し、JSON 各要素は `name` / `used` / `limit` / `remaining` / `resetsAt` を持つ。設定済み上限のあるメトリクスだけ列挙し、セッション未選択時は `session.*` を省く。`resets_at` は日次の次のローカル 0 時、その他は `null`。
+`MetricUsage` は `name` / `used` / `limit: Option<u64>` / `resets_at` を持ち、`remaining()` は上限から使用量を差し引く。`quota show` はテキストで `name  used / limit  [リセット時刻]`（仕様 quotas.md §4.3 の例の書式。`(remaining N)` 列は出さない）を出し、JSON 各要素は `name` / `used` / `limit` / `remaining` / `resetsAt` を持つ（残量は JSON 出力でのみ出す）。設定済み上限のあるメトリクスだけ列挙し、セッション未選択時は `session.*` を省く。`resets_at` は日次の次のローカル 0 時、その他は `null`。
 
 ### 4.4 コマンド
 
 状態: 実装完了（REF:src/ui/commands.rs）
 
-`src/ui/commands.rs` の `run_quota` が `show` / `reset` / `check` を実装する。`show` / `check` は最新の有効セッションを再開し、セッション ID と使用量を標準エラーへ通知する（`--quiet` なら抑制）。`check` は `--kind` に `search(es)` / `fetch(es)` / `result(s)` / `char(s)` を受け付け（仕様 §4.4 の `read` との差分は Issue #61）、許可時に要求メトリクスの `used/limit` と残量を返し、超過時は要求量・現在量・要求後の見込み量を `E5005` detail に含める。`reset` は `--yes` を要求し、`--scope` が `session` / `day` / `window` / `total` / `all` 以外なら `E1004` を返し、許容される `--scope` 値を hint に全て示す（全消去にしない）。成功後は `type: "quota"` の履歴 1 件（`payload.action = "reset"`）を記録する。
+`src/ui/commands.rs` の `run_quota` が `show` / `reset` / `check` を実装する。`show` / `check` は最新の有効セッションを再開し、セッション ID と使用量を標準エラーへ通知する（`--quiet` なら抑制）。`check` は `--kind` に `search` / `fetch` / `read` を受け付け（複数形と従来の `result` / `char` 形式も温存。`read` は `chars` 計測、`result` は `results` 計測に対応し、それ以外は `E1002` で許容値を提示）し、許可時に要求メトリクスの `used/limit` と残量を返し、超過時は要求量・現在量・要求後の見込み量を `E5005` detail に含める。`reset` は `--yes` を要求し、`--scope` が `session` / `day` / `window` / `total` / `all` 以外なら `E1004` を返し、許容される `--scope` 値を hint に全て示す（全消去にしない）。成功後は `type: "quota"` の履歴 1 件（`payload.action = "reset"`）を記録し、そのセッション識別子は明示セッションが無い場合に直近の有効セッションを再開して用いる（Issue #61: 従来は再開せず空文字列になっていた）。
 
 ---
 

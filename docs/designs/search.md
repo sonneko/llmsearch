@@ -38,7 +38,7 @@
 
 状態: 実装完了（REF:src/core/search.rs, REF:src/usecases/search.rs）
 
-`core::model::SearchHit` に仕様のフィールドを持たせる。`site` の導出は `core::url::host_of` が `www.` を 1 回だけ除去する。`search.titleChars` / `search.snippetChars` による切り詰めは現状 `REF:src/ui/interactive.rs` の対話表示でのみ参照され、非対話出力（`REF:src/ui/render.rs` は端末幅のみで切り詰め）および `--json`・セッション保存値には適用されていない（Issue #55）。
+`core::model::SearchHit` に仕様のフィールドを持たせる。`site` の導出は `core::url::host_of` が `www.` を 1 回だけ除去する。`search.titleChars` / `search.snippetChars` による切り詰めは `usecases::search` の正規化の一環として `core::text::truncate_chars` で行い、`--json` 出力・セッション保存・非対話出力・対話表示のすべてが同一の切り詰め済み値を持つ（Issue #55: 従来は対話表示のみが参照し、非対話・`--json` には適用されていなかった）。
 
 ### 2.2 URL の正規化
 

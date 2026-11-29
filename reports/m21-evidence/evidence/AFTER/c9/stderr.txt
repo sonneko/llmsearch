@@ -1,0 +1,94 @@
+warning: W4002 ignored the definition 'engines/stub.json' in stub because it is already loaded
+warning: W4002 ignored the definition 'engines/stub2.json' in stub2 because it is already loaded
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+session 20261128-073559-3838 (resume with --session 20261128-073559-3838)
+query: search: 10 results (filters: all 10 shown) / 1/50 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> warning: W2001 waited 2994 ms before sending to 127.0.0.1 (rate limit)
+added 10 results (page 2); searches 2/50
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R21 onward
+  4) Edit the query
+> warning: W2001 waited 2841 ms before sending to 127.0.0.1 (rate limit)
+added 10 results (page 3); searches 3/50
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R31 onward
+  4) Edit the query
+> warning: W2001 waited 2840 ms before sending to 127.0.0.1 (rate limit)
+added 10 results (page 4); searches 4/50
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R41 onward
+  4) Edit the query
+> warning: W2001 waited 2841 ms before sending to 127.0.0.1 (rate limit)
+added 10 results (page 5); searches 5/50
+  1) Quit
+  2) Select results (multiple allowed)
+  3) No more results
+  4) Edit the query
+> query: m21 reflow basewarning: W2001 waited 2837 ms before sending to 127.0.0.1 (rate limit)
+warning: W4001 changed the query from 'm21 reflow base' to 'm21 reflow two'
+refined: 10 results (filters: all 10 shown) / 6/50 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> cannot parse the input (attempt 1 of 3 before returning)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> cannot parse the input (attempt 2 of 3 before returning)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> warning: W2001 waited 2984 ms before sending to 127.0.0.1 (rate limit)
+added 10 results (page 2); searches 7/50
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R21 onward
+  4) Edit the query
+> cannot parse the input (attempt 1 of 3 before returning)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R21 onward
+  4) Edit the query
+> query: m21 reflow twocommands: q=quit  n=next page  r=edit query  s=history  h=help
+query: m21 reflow twocannot parse the input (attempt 1 of 3 before returning)
+query: m21 reflow twowarning: W2001 waited 2988 ms before sending to 127.0.0.1 (rate limit)
+warning: W4001 changed the query from 'm21 reflow two' to 'm21 after foo'
+refined: 10 results (filters: all 10 shown) / 8/50 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> query: m21 after foowarning: W2001 waited 2990 ms before sending to 127.0.0.1 (rate limit)
+warning: W4001 changed the query from 'm21 after foo' to '!foo'
+refined: 10 results (filters: all 10 shown) / 9/50 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R11 onward
+  4) Edit the query
+> selection (e.g. 1,3 / 1-3 / R1): warning: W2001 waited 86 ms before sending to 127.0.0.1 (rate limit)
+fetched D1 404 chars / 1/100 (session)
+warning: W2001 waited 87 ms before sending to 127.0.0.1 (rate limit)
+  1) Quit
+  2) Read sections (multiple allowed)
+  3) Change the outline depth
+  4) Back to the results
+  5) Show the history
+> section (e.g. D1:S3 / S3): warning: W2001 waited 87 ms before sending to 127.0.0.1 (rate limit)
+(output 303 chars / budget 8000 chars / 303/200000 (session))
+warning: W2001 waited 84 ms before sending to 127.0.0.1 (rate limit)
+  1) Quit
+  2) Read sections (multiple allowed)
+  3) Change the outline depth
+  4) Back to the results
+  5) Show the history
+> 

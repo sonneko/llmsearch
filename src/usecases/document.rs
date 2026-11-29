@@ -56,7 +56,10 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
         refresh: app.refresh,
         // `cache.enabled=false`（環境変数 `LLMSEARCH_NO_CACHE=1`）も「読み書きしない」
         no_cache: app.no_cache || !app.settings.cache.enabled,
-        extract_mode: crate::core::convert::ExtractMode::Density,
+        // 抽出方式は設定 `document.extractMode`（コマンドの `--extract-mode`
+        // が指定されていればその値が先に反映されている）。仕様
+        // document-fetching.md §2.1（Issue #55: 従来は Density にハードコード）。
+        extract_mode: app.settings.document.extract_mode,
         ttl_hours: app.settings.cache.ttl_hours,
         profile: app.network.clone(),
         max_chars: None,

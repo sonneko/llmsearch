@@ -1,0 +1,5 @@
+warning: W4002 ignored the definition 'engines/stub.json' in stub because it is already loaded
+warning: W4002 ignored the definition 'engines/stub2.json' in stub2 because it is already loaded
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+using session 20261128-073559-9223
+warning: W2001 waited 92 ms before sending to 127.0.0.1 (rate limit)

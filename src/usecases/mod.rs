@@ -16,7 +16,7 @@ use crate::core::config::filter::CompiledFilters;
 use crate::core::config::{NetworkProfile, QuotaPolicy, Settings};
 use crate::core::errors::AppError;
 use crate::core::secret::Secrets;
-use crate::ports::state::{CounterStore, DocumentStore, HistoryStore, SessionStore};
+use crate::ports::state::{CounterStore, DocumentStore, HistoryStore, SearchCache, SessionStore};
 use crate::ports::{Clock, Env, HttpClient, IdGen, Reporter};
 use crate::usecases::guard::Guard;
 
@@ -36,6 +36,8 @@ pub struct App {
     pub http: Arc<dyn HttpClient>,
     pub sessions: Arc<dyn SessionStore>,
     pub documents: Arc<dyn DocumentStore>,
+    /// 検索結果キャッシュ（`cache.searchResults`）。
+    pub search_cache: Arc<dyn SearchCache>,
     pub history: Arc<dyn HistoryStore>,
     pub counters: Arc<dyn CounterStore>,
     pub engines: crate::core::engine::EngineRegistry,

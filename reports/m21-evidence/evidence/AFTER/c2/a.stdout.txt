@@ -1,0 +1,1 @@
+Allowed: searches request (amount 1); session.searches 1/50 (remaining 49); day.searches 1/500 (remaining 499); policy warn50.

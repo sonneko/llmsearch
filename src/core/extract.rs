@@ -14,7 +14,7 @@ use crate::core::search::RawHit;
 use crate::core::{text, url};
 
 /// 抽出の結果。
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ExtractOutcome {
     pub hits: Vec<RawHit>,
     /// 応答から取り出せた要素数（抽出規則の一致判定に使う）。

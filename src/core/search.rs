@@ -4,7 +4,7 @@ use crate::core::model::SearchHit;
 use crate::core::url;
 
 /// 抽出直後の生の結果（識別子はまだ無い）。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct RawHit {
     pub title: String,
     pub url: String,
@@ -131,6 +131,40 @@ pub fn query_hash(query: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
     hasher.update(query.as_bytes());
+    let digest = hasher.finalize();
+    digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
+}
+
+/// 検索結果キャッシュ（`cache.searchResults`）のエントリ。
+///
+/// キー材料（`search_cache_key`）がすべて一致した場合に再利用でき、TTL の
+/// 有効性は読み出し側が現在の `cache.ttlHours` で検査する（仕様
+/// configuration.md §5.1〜§5.3）。
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CachedSearchResult {
+    /// 保存時刻（ISO 8601、UTC）。
+    pub fetched_at: String,
+    /// 抽出の結果（正規化前の生ヒットと抽出警告）。
+    pub outcome: crate::core::extract::ExtractOutcome,
+}
+
+/// 検索結果キャッシュのキー。
+///
+/// 仕様 configuration.md §5.1: キーは「エンジン ID・定義ハッシュ・クエリ・
+/// 位置・件数」。`schema_version` も一致条件に含まれる（§5.2）。
+pub fn search_cache_key(
+    schema_version: u32,
+    engine_id: &str,
+    engine_hash: &str,
+    query: &str,
+    position: u64,
+    count: u64,
+) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(
+        format!("{schema_version}|{engine_id}|{engine_hash}|{query}|{position}|{count}").as_bytes(),
+    );
     let digest = hasher.finalize();
     digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
 }

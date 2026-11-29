@@ -298,7 +298,7 @@ pub fn hint(code: ErrorCode) -> &'static str {
 }
 
 /// 警告コード。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum WarningCode {
     W1001,
     W1002,
@@ -350,7 +350,7 @@ impl WarningCode {
 }
 
 /// 警告 1 件。
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Diagnostic {
     pub code: WarningCode,
     pub message: String,
