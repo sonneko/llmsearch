@@ -27,9 +27,9 @@
 
 ### 1.3 定義の同一性とキャッシュ
 
-状態: 実装中（`engineHash` の記録は実装済み。検索結果キャッシュは未実装・M19 計画（Issue #55））（REF:src/core/engine.rs, REF:src/usecases/engines.rs）
+状態: 実装完了（REF:src/core/engine.rs, REF:src/usecases/engines.rs, REF:src/core/search.rs, REF:src/adapters/state/session_store.rs）
 
-`EngineDef::hash()`（`REF:src/core/engine.rs`）は `serde_json::to_string(self)` の SHA-256 の先頭 8 バイトを 16 進 16 文字で返し、`engines show` 出力の `engineHash` として記録する（`REF:src/usecases/engines.rs`）。`DefaultHasher` ではなく SHA-256 を用いて実行間で安定させる。これをキーとする検索結果キャッシュ（仕様 §1.3）は初期リリースでは未実装（M19 計画。Issue #55）。文書キャッシュはエンジンを含まない `cache_key(url)`（`REF:src/core/session.rs`）を使う。
+`EngineDef::hash()`（`REF:src/core/engine.rs`）は `serde_json::to_string(self)` の SHA-256 の先頭 8 バイトを 16 進 16 文字で返し、`engines show` 出力の `engineHash` として記録する（`REF:src/usecases/engines.rs`）。`DefaultHasher` ではなく SHA-256 を用いて実行間で安定させる。これをキーにする検索結果キャッシュは状態ディレクトリの `cache/search/` 配下で実装済み（キー構成・有効期限・無効化は designs/configuration.md §5.1 / §5.3）。文書キャッシュはエンジンを含まない `cache_key(url)`（`REF:src/core/session.rs`）を使う。
 
 ---
 
@@ -161,7 +161,7 @@
 
 状態: 実装完了（REF:src/core/engine.rs, REF:src/usecases/search.rs）
 
-`Limits` は `impl Default` で既定値を持つ。`EngineDef::max_results(global_max)` は `limits.maxResults` / `paging.maxResults` / `search.max_results` の最小値を返し、各 `call_engine` 要求の `limit` は `limits.maxPageSize` で制限する。`requiresApiKey` は `secrets` の解決可否と併せて `engines list` の `available` 列に反映する（`limits.minIntervalMs` が送信待機に未接続である点と `enabled=false` の検索実行抑止漏れは Issue #55 / #57 で追跡）。
+`Limits` は `impl Default` で既定値を持つ。`EngineDef::max_results(global_max)` は `limits.maxResults` / `paging.maxResults` / `search.max_results` の最小値を返し、各 `call_engine` 要求の `limit` は `limits.maxPageSize` で制限する。`requiresApiKey` は `secrets` の解決可否と併せて `engines list` の `available` 列に反映する。`limits.minIntervalMs` が指定されていればネットワークプロファイルの送信間隔（`waitIntervalMs`）を上書きし、同一ホストへの連続リクエストの間は `core::http` の送信待機（`W2001` 付き）でその間隔を保証する（`usecases::search` のエンジン呼び出し前）。`enabled=false` の検索実行抑止漏れは Issue #57 で追跡。
 
 ---
 

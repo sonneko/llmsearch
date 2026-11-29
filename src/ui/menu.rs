@@ -148,9 +148,9 @@ pub fn parse_input(screen: Screen, raw: &str) -> Input {
             Err(_) => Input::Invalid(trimmed.to_string()),
         },
         Screen::Query => {
-            if trimmed.starts_with('!') {
-                return Input::Command(format!("reuse:{trimmed}"));
-            }
+            // 検索語画面では 1 語コマンド（`q` / `h` 系など）以外、先頭が
+            // `!` であってもそのまま検索語として扱う（Issue #63: 従来は
+            // `!` 先頭が未処理コマンドに落ちてヘルプ表示になっていた）。
             Input::Query(trimmed.to_string())
         }
         _ => {

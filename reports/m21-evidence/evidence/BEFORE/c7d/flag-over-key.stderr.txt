@@ -1,0 +1,7 @@
+error: unexpected argument '--extract-mode' found
+
+  tip: to pass '--extract-mode' as a value, use '-- --extract-mode'
+
+Usage: llmsearch-m21-before read <TARGET>
+
+For more information, try '--help'.

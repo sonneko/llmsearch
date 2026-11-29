@@ -412,7 +412,19 @@ fn finish(
     }
 
     let truncated_by_limit = kept.len().saturating_sub(limit);
-    let page_hits: Vec<SearchHit> = kept.into_iter().take(limit).collect();
+    let mut page_hits: Vec<SearchHit> = kept.into_iter().take(limit).collect();
+    // 仕様 search.md §2.1: 正規化の一環として title / snippet を設定の
+    // `search.titleChars` / `search.snippetChars`（既定 100/120）で切り詰める。
+    // ここで行うことで `--json` 出力・セッション保存・対話表示のすべてが
+    // 同一の切り詰め済み値を持つ（Issue #55: 従来は対話表示のみが参照していた）。
+    let title_chars = app.settings.search.title_chars;
+    let snippet_chars = app.settings.search.snippet_chars;
+    for hit in &mut page_hits {
+        hit.title = crate::core::text::truncate_chars(&hit.title, title_chars);
+        if let Some(snippet) = &mut hit.snippet {
+            *snippet = crate::core::text::truncate_chars(snippet, snippet_chars);
+        }
+    }
     let has_more =
         supports_paging && provider_has_more && !page_hits.is_empty() && consumed < max_results;
     let termination_reason = if has_more {
@@ -817,6 +829,49 @@ fn call_engine(
     pending_searches: &mut u64,
 ) -> Result<crate::adapters::engine::eval::EngineCall, AppError> {
     let (offset, page_number) = template::paging_values(def.paging.as_ref(), page, limit);
+    // 検索結果キャッシュ（`cache.searchResults`）: キーは「エンジン ID・
+    // 定義ハッシュ・クエリ・位置・件数」（仕様 configuration.md §5.1）。
+    // 有効なヒットがあれば送信・クォータ消費を行わない（文書キャッシュと
+    // 同様の扱いです §5.2）。
+    let cache_on = app.settings.cache.enabled
+        && app.settings.cache.search_results
+        && !app.no_cache
+        && !app.refresh;
+    let request_limit = def.limits.max_page_size.min(limit);
+    let position = if def
+        .paging
+        .as_ref()
+        .is_some_and(|p| p.style == PagingStyle::Page)
+    {
+        page_number as u64
+    } else {
+        offset as u64
+    };
+    let cache_key = search_core::search_cache_key(
+        app.settings.schema_version,
+        &def.id,
+        &def.hash(),
+        query,
+        position,
+        request_limit as u64,
+    );
+    if cache_on
+        && let Some(entry) = app.search_cache.get(&cache_key)?
+        && search_cache_entry_fresh(
+            app.settings.cache.ttl_hours,
+            app.clock.now_utc(),
+            &entry.fetched_at,
+        )
+    {
+        return Ok(crate::adapters::engine::eval::EngineCall {
+            outcome: entry.outcome,
+            request_url: String::new(),
+            status: 0,
+            truncated: false,
+            elapsed_ms: 0,
+            requests: 0,
+        });
+    }
     // `{{apiKey}}` は定義の `value_env` から解決する（仕様 §3.2 / §3.3）。
     // 文字列テンプレートで `{{apiKey}}` を使っているのに `value_env` が設定されて
     // いない場合は「利用不可」として E4002 を返す（従来は常に空文字に展開されていた）。
@@ -850,8 +905,14 @@ fn call_engine(
         date_from: String::new(),
         date_to: String::new(),
     };
-    let profile = engine_profile(app, def);
-    crate::adapters::engine::evaluate_with_preflight(
+    let mut profile = engine_profile(app, def);
+    // エンジン固有の `limits.minIntervalMs` があればネットワークプロファイルの
+    // 送信間隔を上書きする（既定はプロファイルの値。仕様
+    // engine-definitions.md §6、Issue #55: 従来はデシリアライズのみで未使用）。
+    if let Some(min_interval_ms) = def.limits.min_interval_ms {
+        profile.min_interval_ms = min_interval_ms;
+    }
+    let call = crate::adapters::engine::eval::evaluate_with_preflight(
         app.clock.as_ref(),
         app.http.as_ref(),
         &profile,
@@ -865,7 +926,36 @@ fn call_engine(
             *pending_searches = requested;
             Ok(())
         },
-    )
+    )?;
+    if cache_on {
+        // キャッシュ保存の失敗は検索の成否に影響させない（警告も出さない:
+        // 状態ディレクトリの容量超過は `W5002` で別々に通知される）。
+        let entry = search_core::CachedSearchResult {
+            fetched_at: app
+                .clock
+                .now_utc()
+                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+            outcome: call.outcome.clone(),
+        };
+        let _ = app.search_cache.put(&cache_key, &entry);
+    }
+    Ok(call)
+}
+
+/// 検索結果キャッシュの有効期限（TTL）検査。文書キャッシュ
+/// （`document::cache_entry_valid`）と同じ規則（`ttl_hours = 0` は無効）。
+fn search_cache_entry_fresh(
+    ttl_hours: u64,
+    now: chrono::DateTime<chrono::Utc>,
+    fetched_at: &str,
+) -> bool {
+    if ttl_hours == 0 {
+        return false;
+    }
+    let Ok(fetched) = chrono::DateTime::parse_from_rfc3339(fetched_at) else {
+        return false;
+    };
+    now < fetched.with_timezone(&chrono::Utc) + chrono::Duration::hours(ttl_hours as i64)
 }
 
 /// エンジンが参照するネットワークプロファイル。
@@ -976,6 +1066,15 @@ pub fn apply_to_session(
     session.page = outcome.page.clone();
     session.last_query = query.to_string();
     session.last_engine = outcome.engine.clone();
+    // `pendingSelections`（選択されたが未取得の検索結果）は現在の結果一覧に
+    // 残っている ID のみを保持する。新しい検索・`refine` で一覧が置き換わると
+    // 旧 ID を指すエントリは失効する（仕様 session-state.md §2.1）。
+    let live_result_ids: Vec<u32> = session.results.iter().map(|r| r.id).collect();
+    session.pending_selections.retain(|p| {
+        p.strip_prefix('R')
+            .and_then(|rest| rest.parse::<u32>().ok())
+            .is_some_and(|id| live_result_ids.contains(&id))
+    });
     session.touch(app.clock.now_utc());
     app.sessions.save(&session)?;
     Ok(session)

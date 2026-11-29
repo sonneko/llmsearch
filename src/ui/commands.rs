@@ -277,14 +277,27 @@ pub fn run(
             }
             Ok(0)
         }
-        Command::Outline { target: t, depth } => {
+        Command::Outline {
+            target: t,
+            depth,
+            extract_mode,
+        } => {
+            apply_extract_mode_flag(app, extract_mode.as_deref())?;
             let session_was_implicit = app.current_session_id().is_empty();
-            let (session, url) = resolve_target(app, t)?;
+            let (session, target, url) = resolve_target(app, t)?;
             if session_was_implicit {
                 renderer.info(&format!("using session {session}"));
             }
+            // `pendingSelections`: 選択された結果は取得まで「未取得」
+            // （仕様 session-state.md §2.1）。
+            if let target::Target::ResultId(id) = &target {
+                update_pending_selection(app, &session, *id, true)?;
+            }
             let fetched = document::fetch(app, &url)?;
             renderer.set_session(&session);
+            if let target::Target::ResultId(id) = &target {
+                update_pending_selection(app, &session, *id, false)?;
+            }
             if renderer.json {
                 document_event(app, renderer, &fetched);
             }
@@ -338,14 +351,24 @@ pub fn run(
             children,
             no_children,
             max_chars,
+            extract_mode,
         } => {
+            apply_extract_mode_flag(app, extract_mode.as_deref())?;
             let session_was_implicit = app.current_session_id().is_empty();
-            let (session, url) = resolve_target(app, t)?;
+            let (session, target, url) = resolve_target(app, t)?;
             if session_was_implicit {
                 renderer.info(&format!("using session {session}"));
             }
+            // `pendingSelections`: 選択された結果は取得まで「未取得」
+            // （仕様 session-state.md §2.1）。
+            if let target::Target::ResultId(id) = &target {
+                update_pending_selection(app, &session, *id, true)?;
+            }
             let fetched = document::fetch(app, &url)?;
             renderer.set_session(&session);
+            if let target::Target::ResultId(id) = &target {
+                update_pending_selection(app, &session, *id, false)?;
+            }
             if renderer.json {
                 document_event(app, renderer, &fetched);
             }
@@ -390,6 +413,8 @@ pub fn run(
                             "chars": body.chars,
                             "truncated": body.truncated,
                             "nextSectionId": body.next_heading_id,
+                            // 子見出し省略件数（仕様 context-assembly.md §3.2/§3.5）。
+                            "omittedChildren": body.omitted_children,
                             "url": display_url(&doc.final_url, &secret_values(app)),
                             "quota": quota_json(app),
                         }),
@@ -413,6 +438,13 @@ pub fn run(
                         &body.text,
                         truncated,
                     ));
+                    // 子見出し省略件数（仕様 context-assembly.md §3.2/§3.5）。
+                    if body.omitted_children > 0 {
+                        renderer.out(&format!(
+                            "({} child sections omitted)",
+                            body.omitted_children
+                        ));
+                    }
                 }
                 renderer.out(&format!(
                     "(output {} chars / budget {} chars)",
@@ -476,20 +508,44 @@ pub fn run(
 ///
 /// URL は指定だけで取得できるため、必要なら新しいセッションを用意する。
 /// 識別子（`R1` / `D1` / 番号）は現行または直近の既存セッションから解決する。
-fn resolve_target(app: &App, t: &str) -> Result<(String, url::Url), AppError> {
+/// 対象を解決する（戻り値: セッション ID、解決対象、URL）。
+///
+/// `Target::ResultId` を返したときは呼び出し側が `pendingSelections`
+/// （選択されたが未取得の検索結果、仕様 session-state.md §2.1）を
+/// 取得前後で更新する。
+fn resolve_target(app: &App, t: &str) -> Result<(String, target::Target, url::Url), AppError> {
     let trimmed = t.trim();
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         let session_id = app.ensure_session()?;
         let session = app.sessions.load(&session_id)?;
         let resolved = target::resolve(t, session.as_ref())?;
         let url = target::to_url(&resolved, session.as_ref())?;
-        return Ok((session_id, url));
+        return Ok((session_id, resolved, url));
     }
     let session = app.require_existing_session()?;
     let session_id = session.session_id.clone();
     let resolved = target::resolve(t, Some(&session))?;
     let url = target::to_url(&resolved, Some(&session))?;
-    Ok((session_id, url))
+    Ok((session_id, resolved, url))
+}
+
+/// 結果選択の `pendingSelections` 更新（取得前: 記録 / 取得後: 解除）。
+fn update_pending_selection(
+    app: &App,
+    session_id: &str,
+    result_id: u32,
+    pending: bool,
+) -> Result<(), AppError> {
+    let mut session = app.sessions.load(session_id)?.unwrap_or_else(|| {
+        crate::core::session::SessionState::new(session_id, app.clock.now_utc())
+    });
+    if pending {
+        session.mark_result_pending(result_id);
+    } else {
+        session.clear_result_pending(result_id);
+    }
+    app.sessions.save(&session)?;
+    Ok(())
 }
 
 fn parse_sections(
@@ -1231,6 +1287,25 @@ fn run_filters(
     }
 }
 
+/// `--extract-mode` フラグを `document.extractMode` に反映する。
+///
+/// フラグが指定されていれば設定キーの値を上書きし、無ければ設定キーの
+/// 値を使う（仕様 document-fetching.md §2.1、configuration.md §3.1）。
+fn apply_extract_mode_flag(app: &mut App, flag: Option<&str>) -> Result<(), AppError> {
+    if let Some(value) = flag {
+        app.settings.document.extract_mode = crate::core::convert::ExtractMode::parse(value)
+            .ok_or_else(|| {
+                AppError::with_detail(
+                    ErrorCode::E1004,
+                    format!(
+                        "--extract-mode: expected density, readability, or whole (got {value})"
+                    ),
+                )
+            })?;
+    }
+    Ok(())
+}
+
 fn run_quota(
     app: &mut App,
     renderer: &Renderer,
@@ -1268,17 +1343,17 @@ fn run_quota(
                 ));
                 done(renderer, "quota show", String::new());
             } else {
+                // 仕様 quotas.md §4.3 の例どおり `name  used / limit  [resets]`
+                // を出す（Issue #61: 従来は `(remaining N)` 列を付けていた）。
                 for m in &metrics {
-                    renderer.out(&format!(
-                        "{:<24} {:>8} / {:<8} (remaining {:>8}) {}",
-                        m.name,
-                        m.used,
-                        m.limit.map(|l| l.to_string()).unwrap_or_else(|| "∞".into()),
-                        m.remaining()
-                            .map(|n| n.to_string())
-                            .unwrap_or_else(|| "∞".into()),
-                        m.resets_at.clone().unwrap_or_default()
-                    ));
+                    let limit_str = m.limit.map(|l| l.to_string()).unwrap_or_else(|| "∞".into());
+                    let resets = m.resets_at.clone().unwrap_or_default();
+                    let line = if resets.is_empty() {
+                        format!("{:<24} {:>10} / {limit_str}", m.name, m.used)
+                    } else {
+                        format!("{:<24} {:>10} / {limit_str:<8} {resets}", m.name, m.used)
+                    };
+                    renderer.out(&line);
                 }
                 if metrics.is_empty() {
                     renderer.out("No applicable quota limits are configured.");
@@ -1304,6 +1379,15 @@ fn run_quota(
                     format!("--scope must be session, day, window, total, or all (got {scope})"),
                 )
                 .hint("choose one: `--scope session`, `--scope day`, `--scope window`, `--scope total`, or `--scope all`"));
+            }
+            // 監査記録にセッション識別子を含む（quotas.md §6.1）。明示セッションが
+            // 無い場合は直近の有効なセッションを再開する（Issue #61: 従来は
+            // 再開せず、履歴の `session` が空文字列になっていた）。
+            if app.current_session_id().is_empty()
+                && let Some(session) = app.resume_latest_session()?
+            {
+                renderer.set_session(&session.session_id);
+                renderer.info(&format!("resumed session {}", session.session_id));
             }
             let before = app.counters.load().ok();
             app.counters.reset(scope)?;
@@ -1340,13 +1424,20 @@ fn run_quota(
                     renderer.info(&format!("resumed session {}", session.session_id));
                 }
             }
+            // 仕様 quotas.md §4.4: `--kind search|fetch|read`。`read` は本文の
+            // 読み取り（chars 計測）に対応する。複数形の別名も温存する。
             let metric = match kind.as_str() {
                 "search" | "searches" => Metric::Searches,
                 "fetch" | "fetches" => Metric::Fetches,
+                "read" | "reads" => Metric::Chars,
                 "result" | "results" => Metric::Results,
                 "char" | "chars" => Metric::Chars,
                 other => {
-                    return Err(AppError::with_detail(ErrorCode::E1002, other.to_string()));
+                    return Err(AppError::with_detail(
+                        ErrorCode::E1002,
+                        format!("--kind must be search, fetch, or read (got {other})"),
+                    )
+                    .hint("choose one: `--kind search`, `--kind fetch`, or `--kind read`"));
                 }
             };
             let guard = app.guard()?;

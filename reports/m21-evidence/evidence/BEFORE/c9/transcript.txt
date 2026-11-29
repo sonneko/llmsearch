@@ -1,0 +1,19 @@
+851354.22 S1 first prompt on stdout (banner on stdout)
+851354.23 S2 first display: 10 labels (R1..R10)
+851354.23 S3 next #1
+851354.49 S3 display after next #1: 20 labels
+851354.49 S3 next #2
+851354.64 S3 display after next #2: 30 labels
+851354.64 S3 next #3
+851354.80 S3 display after next #3: 40 labels
+851354.80 S3 next #4
+851354.96 S3 display after next #4: 50 labels
+851354.96 S4 edit prompt text: 'query: ' (on stdout)
+851354.96 S4 W4001=0 changed_query_msg=False labels_in_chunk=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+851355.06 S5 attempt number after a valid input: 3
+851355.06 S6 'h' -> help on stdout
+851355.06 S6 'n' on query screen -> help2
+851355.27 S7 '!foo' -> help
+851355.47 S8 fetch+outline: outline
+851355.47 S8 'D1:S2 S4' -> attempt2 sections_shown=0
+851355.57 S9 exit code: 0

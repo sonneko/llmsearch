@@ -1,0 +1,6 @@
+warning: W4002 ignored the definition 'engines/stub.json' in stub because it is already loaded
+warning: W4002 ignored the definition 'engines/stub2.json' in stub2 because it is already loaded
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E1002 unknown argument or subcommand
+  detail: read
+  hint: run `llmsearch --help`

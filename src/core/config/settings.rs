@@ -13,6 +13,7 @@ pub struct Settings {
     pub network: RefOr<NetworkProfile>,
     pub filters: RefOr<FilterSet>,
     pub quota: RefOr<QuotaPolicy>,
+    pub document: DocumentSettings,
     pub context: ContextSettings,
     pub cache: CacheSettings,
     pub history: HistorySettings,
@@ -53,6 +54,15 @@ impl Default for SearchSettings {
             language: "en".into(),
         }
     }
+}
+
+/// 文書取得・変換の設定。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DocumentSettings {
+    /// 本文抽出の方式（`density`（既定）/ `readability` / `whole`。
+    /// 仕様 document-fetching.md §2.1）。
+    pub extract_mode: crate::core::convert::ExtractMode,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -163,6 +173,7 @@ impl Default for Settings {
             network: RefOr::Id("default".into()),
             filters: RefOr::Id("default".into()),
             quota: RefOr::Id("default".into()),
+            document: DocumentSettings::default(),
             context: ContextSettings::default(),
             cache: CacheSettings::default(),
             history: HistorySettings::default(),

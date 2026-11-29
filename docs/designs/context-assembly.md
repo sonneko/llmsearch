@@ -88,9 +88,9 @@
 
 ### 3.2 子見出しの扱い
 
-状態: 実装完了（REF:src/core/outline.rs, REF:src/core/context.rs）
+状態: 実装完了（REF:src/core/outline.rs, REF:src/core/context.rs, REF:src/ui/commands.rs）
 
-`include_children=false` / `--no-children` の場合、切り出しを最初の子見出しの直前で止める。子の有無と件数は `REF:src/core/outline.rs` の `child_count` で求める。なお `REF:src/ui/commands.rs` の `Command::Read` は現状 `!no_children` のみを渡し `settings.context.include_children` と `--children` を参照しない点、および `SectionBody.omitted_children` を JSON / テキストへ出力しない点を Issue #55 / #60 で追跡する。
+`include_children=false` の場合、切り出しを最初の子見出しの直前で止める。子の有無と件数は `REF:src/core/outline.rs` の `child_count` で求める。`REF:src/ui/commands.rs` の `Command::Read` は子節の扱いを `--no-children` > `--children` > `settings.context.include_children` の優先順で判定し、`SectionBody.omitted_children` を JSON `content` イベントの `omittedChildren` とテキストの `(N child sections omitted)` 行として出力する（仕様 context-assembly.md §3.2）。
 
 ### 3.3 見出し行の扱い
 

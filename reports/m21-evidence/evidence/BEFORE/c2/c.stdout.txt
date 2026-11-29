@@ -1,0 +1,1 @@
+Allowed: results request (amount 1); session.results 10/500 (remaining 490); day.results 10/5000 (remaining 4990); policy warn50.

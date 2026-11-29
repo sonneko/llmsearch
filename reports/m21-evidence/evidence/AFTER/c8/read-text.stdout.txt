@@ -1,0 +1,9 @@
+--- D1:S1 | Stub Document | h1 | 98 chars ---
+[untrusted] http://127.0.0.1:8631/docpage?i=1
+# Stub Document
+
+MAINMARKER opening paragraph of the stub document used by the m21 evidence runs.
+--- end ---
+
+(3 child sections omitted)
+(output 98 chars / budget 8000 chars)

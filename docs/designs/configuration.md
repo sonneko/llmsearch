@@ -118,6 +118,12 @@ DuckDuckGo の `kl` は地域と言語の固定対（`jp-jp` / `us-en`）を列�
 
 ---
 
+### 3.9 `document`
+
+状態: 実装完了（REF:src/core/config/settings.rs, REF:src/core/convert.rs, REF:src/ui/commands.rs）
+
+`DocumentSettings { extract_mode }`（既定 `density`）。値は `core::convert::ExtractMode`（`density` / `readability` / `whole`）で列挙検証し、列挙にない値は設定検証で `E1004`（許容値の提示）。`read` / `outline` の `--extract-mode` は `src/ui/commands.rs` の `apply_extract_mode_flag` で `settings.document.extract_mode` を 1 回分メモリ上書きする一時上書き（指定時はフラグが優先し、設定ファイルを書き換えない）。抽出方式は `usecases::document` から `core::extract` へ渡る（仕様 document-fetching.md §2.1）。
+
 ## 4. 環境変数
 
 状態: 実装完了（REF:src/usecases/config.rs, REF:src/ui/cli.rs, REF:src/adapters/config/mod.rs）
@@ -140,13 +146,13 @@ DuckDuckGo の `kl` は地域と言語の固定対（`jp-jp` / `us-en`）を列�
 
 ## 5. キャッシュ
 
-状態: 実装中（REF:src/adapters/state/session_store.rs, REF:src/usecases/document.rs, REF:docs/plans.md）
+状態: 実装完了（REF:src/adapters/state/session_store.rs, REF:src/core/search.rs, REF:src/usecases/search.rs, REF:src/usecases/document.rs）
 
 ### 5.1 キャッシュ対象
 
-状態: 実装中（REF:src/adapters/state/mod.rs, REF:src/core/search.rs）
+状態: 実装完了（REF:src/adapters/state/mod.rs, REF:src/core/search.rs, REF:src/adapters/state/session_store.rs）
 
-文書キャッシュは `REF:src/adapters/state/mod.rs` の `StatePaths::document_dir(url)`（URL の SHA-256 先頭 16 文字）に保存する。検索結果キャッシュ（`core::search::query_hash`）は未接続であり保存・参照を行わない（Issue #55）。
+文書キャッシュは `REF:src/adapters/state/mod.rs` の `StatePaths::document_dir(url)`（URL の SHA-256 前頭 16 文字）に保存する。検索結果キャッシュは状態ディレクトリの `cache/search/` 配下を `SearchCache` ポート（ファイル実装 `REF:src/adapters/state/session_store.rs` の `FsSearchCache`）経由で保存し、キーは `core::search::search_cache_key`（`schemaVersion|engineId|engineHash|query|position|count` の SHA-256 先頭 8 バイトの 16 桁 16 進。`engineHash` は engine-definitions §1.3）である。`cache.enabled` と `cache.searchResults` が共に有効で `ttlHours` 未経過のときのみ参照し、ヒット時はエンジン呼び出しを行わない（HTTP リクエスト 0 件）。
 
 ### 5.2 有効期限と無効化
 
@@ -156,9 +162,9 @@ DuckDuckGo の `kl` は地域と言語の固定対（`jp-jp` / `us-en`）を列�
 
 ### 5.3 検索結果をキャッシュする範囲
 
-状態: 未実装・実装計画済み（REF:src/core/config/settings.rs, REF:docs/plans.md）
+状態: 実装完了（REF:src/core/config/settings.rs, REF:src/usecases/search.rs, REF:src/core/search.rs）
 
-`cache.searchResults`（既定 `false`）は `Settings` と `config show` に存在するが、`usecases::search` からのキャッシュ読み書きは未実装である（Issue #55）。
+`cache.searchResults`（既定 `true`）が検索結果の保存・参照を制御する。無効のときは `search` が結果を保存せずキャッシュも参照しない（従来動作）。保存エントリは正規化前の抽出結果（`outcome`）と保存時刻（`fetched_at`）を持ち、有効期限の判定は文書キャッシュと同じ `cache.ttlHours`（`search_cache_entry_fresh`）である。
 
 ---
 

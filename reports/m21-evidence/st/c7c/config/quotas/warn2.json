@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "id": "warn2",
+  "description": "Warn policy: session.searches=2.",
+  "enabled": true,
+  "session": { "searches": 2, "fetches": 10, "results": 100, "chars": 10000 },
+  "day": { "searches": 100, "fetches": 100, "results": 1000, "chars": 100000 },
+  "window": [],
+  "total": {},
+  "onExceed": "warn"
+}

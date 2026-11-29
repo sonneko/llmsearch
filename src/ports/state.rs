@@ -25,6 +25,18 @@ pub trait DocumentStore: Send + Sync {
     fn total_bytes(&self) -> Result<u64, AppError>;
 }
 
+/// 検索結果キャッシュ（`cache.searchResults`）。
+///
+/// `key` は `core::search::search_cache_key` の出力（16 桁 16 進）。
+pub trait SearchCache: Send + Sync {
+    fn get(&self, key: &str) -> Result<Option<crate::core::search::CachedSearchResult>, AppError>;
+    fn put(
+        &self,
+        key: &str,
+        entry: &crate::core::search::CachedSearchResult,
+    ) -> Result<(), AppError>;
+}
+
 /// 履歴。
 #[derive(Debug, Clone, Default)]
 pub struct HistoryQuery {

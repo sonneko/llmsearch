@@ -14,7 +14,7 @@ CLI は `clap` の derive API で定義する。`src/ui/cli.rs` に `Cli`（グ�
 
 状態: 実装完了（REF:src/main.rs, REF:src/ui/cli.rs, REF:src/ui/interactive.rs）
 
-サブコマンド省略時は `src/main.rs` が TTY 検査のうえで `ui::interactive::Interactive::run` を回し、サブコマンド指定時は `ui::commands::run` へ分岐する（現状、対話モードの出力先として `std::io::stdout()` を渡している点は仕様 §1.2 との乖離として Issue #63 で追跡）。両者は同一の `usecases` 関数を呼ぶ。
+サブコマンド省略時は `src/main.rs` が TTY 検査のうえで `ui::interactive::Interactive::run` を回し、サブコマンド指定時は `ui::commands::run` へ分岐する（対話モードのクローム（メニュー・プロンプト・警告）は仕様 §4.1 により `std::io::stderr()` を渡し、結果データのみを標準出力へ出す）。両者は同一の `usecases` 関数を呼ぶ。
 
 ### 1.2 モード判定
 
@@ -50,7 +50,7 @@ CLI は `clap` の derive API で定義する。`src/ui/cli.rs` に `Cli`（グ�
 
 状態: 実装完了（REF:src/ui/cli.rs, REF:src/ui/interactive.rs）
 
-取得済みの文書からアウトラインを描画する。深度変更（メニュー 3）は `session.outline_depth` を更新して同じ文書から再描画し、`usecases::document::fetch` を再度呼ばない。メニュー 5 は `history_uc::list` の先頭 20 件を `Renderer::history_line` で表示する（対話モードのページ送り開始位置・`4) Edit the query` 等の既知課題は Issue #63 で追跡）。
+取得済みの文書からアウトラインを描画する。深度変更（メニュー 3）は `session.outline_depth` を更新して同じ文書から再描画し、`usecases::document::fetch` を再度呼ばない。メニュー 5 は `history_uc::list` の先頭 20 件を `Renderer::history_line` で表示する。`next`（メニュー 3）は取得した新しい結果のみを表示し、既に表示済みのラベルは再出力しない（結果一覧の先頭表示位置はセッションの連続識別子で管理）。`4) Edit the query` は現在の検索語を初期値としてプロンプトに表示し、空入力の Enter は同じ検索語で再検索する（`W4001` 無し）。
 
 ### 2.4 節本文の表示形式
 
@@ -134,7 +134,7 @@ CLI は `clap` の derive API で定義する。`src/ui/cli.rs` に `Cli`（グ�
 
 状態: 実装完了（REF:src/core/select.rs）
 
-入力の解釈は `src/ui/menu.rs` の `parse_input` に集約する。`src/core/select.rs` は選択範囲（`1,3` / `1-3` / `R1` など）の構文解析だけを行い、区切りはカンマ・読点・空白を受け付ける。行編集は自前実装せず、端末に任せる（`rustyline` 等の追加依存を持たない）。不正入力の回数は `REF:src/ui/interactive.rs` が数え、3 回でメニューへ戻す。
+入力の解釈は `src/ui/menu.rs` の `parse_input` に集約する。`src/core/select.rs` は選択範囲（`1,3` / `1-3` / `R1` など）の構文解析だけを行い、区切りはカンマ・読点・空白を受け付ける。行編集は自前実装せず、端末に任せる（`rustyline` 等の追加依存を持たない）。不正入力の回数は `REF:src/ui/interactive.rs` が数え、3 回連続でメニューへ戻す（成功した入力ごとに 0 にリセット）。検索語画面では `q` 系 / `h` 系以外のコマンドトークンは不正入力、それ以外の入力（`!` 先頭の文字列を含む）はそのまま検索語として扱う（Issue #63: 従来は `!` 先頭を未処理コマンドとしてヘルプ表示していた）。
 
 ### 5.2 表示幅
 

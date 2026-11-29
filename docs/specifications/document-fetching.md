@@ -33,7 +33,7 @@
 
 ### 2.1 目的
 
-ナビゲーション、広告、フッタ、コメント欄などの定型ノイズを除去し、記事本文を主成分とする HTML 断片を得る。抽出方式は `extractMode` で選ぶ（`density`（既定）/ `readability` / `whole`）。`density` は候補要素のリンク密度から本文領域を選び、`readability` は段落の文字数を親へ伝播させる簡易スコアリングを行う。
+ナビゲーション、広告、フッタ、コメント欄などの定型ノイズを除去し、記事本文を主成分とする HTML 断片を得る。抽出方式は設定 `document.extractMode`（既定 `density`）で選ぶ（`density` / `readability` / `whole`、configuration.md §3.9）。`read` / `outline` の `--extract-mode` は 1 回分上書きし、指定時はフラグが優先する。`density` は候補要素のリンク密度から本文領域を選び、`readability` は段落の文字数を親へ伝播させる簡易スコアリングを行う。
 
 ### 2.2 手順
 

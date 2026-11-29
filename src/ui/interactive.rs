@@ -23,6 +23,12 @@ pub struct Interactive {
     depth: u8,
     /// 連続した不正入力の回数。
     invalid: u32,
+    /// `4) Edit the query` からの再編集（`true` のとき検索語入力は
+    /// `refine` として扱う。仕様 cli-interface.md §2.1）。
+    editing_query: bool,
+    /// 次に表示する結果一覧の開始位置（`None` は末尾ウィンドウの再表示）。
+    /// 仕様 §2.1: 「取得済みの結果は再表示せず」。
+    results_start: Option<usize>,
 }
 
 impl Interactive {
@@ -38,6 +44,8 @@ impl Interactive {
             documents: Vec::new(),
             depth,
             invalid: 0,
+            editing_query: false,
+            results_start: None,
         }
     }
 
@@ -55,55 +63,116 @@ impl Interactive {
         }
         self.app.set_session(&id);
         if !self.app.quiet {
-            writeln!(out, "session {id} (resume with --session {id})").map_err(io_error)?;
+            // セッション案内は標準エラー（仕様 cli-interface.md §4.1）。
+            self.renderer
+                .info(&format!("session {id} (resume with --session {id})"));
         }
 
         loop {
             match self.screen {
                 Screen::Query => {
-                    write!(out, "query: ").map_err(io_error)?;
-                    out.flush().map_err(io_error)?;
+                    // 検索語の編集では現在の検索語を初期値として出す
+                    // （仕様 §2.1: `4) Edit the query`）。
+                    if self.editing_query && !self.query.is_empty() {
+                        chrome_write(&format!("query: {}", self.query))?;
+                    } else {
+                        chrome_write("query: ")?;
+                    }
                     let Some(line) = read_line(input)? else {
                         return Ok(());
                     };
                     match menu::parse_input(Screen::Query, &line) {
                         Input::Query(q) => {
-                            self.query = q;
-                            self.run_search(out)?;
+                            self.invalid = 0;
+                            let editing = self.editing_query;
+                            self.editing_query = false;
+                            if editing {
+                                self.run_refine(&q)?;
+                            } else {
+                                self.query = q;
+                                self.run_search()?;
+                            }
                         }
-                        Input::Empty => continue,
-                        Input::Command(c) if c == "quit" => return Ok(()),
-                        _ => self.show_help(out)?,
+                        Input::Empty => {
+                            self.invalid = 0;
+                            if self.editing_query {
+                                // 空入力 = 初期値（現在のクエリ）のままで再検索。
+                                let same = self.query.clone();
+                                self.editing_query = false;
+                                self.run_refine(&same)?;
+                            }
+                            // 初期画面では何もせず現在の画面に留まる（§5.1）。
+                        }
+                        Input::Command(c) if c == "quit" => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Command(c) if c == "help" => {
+                            self.invalid = 0;
+                            self.show_help()?;
+                        }
+                        // 検索語画面で無効な 1 語コマンド（`b` / `n` / `r` /
+                        // `s`）は不正入力として数える（§5.1）。
+                        _ => {
+                            if self.invalid()? && !self.session.results.is_empty() {
+                                self.screen = Screen::Results;
+                            }
+                        }
                     }
                 }
                 Screen::Results => {
                     self.show_results(out)?;
-                    write!(
-                        out,
-                        "{}",
-                        menu::results_menu(
-                            self.session.next_result_id(),
-                            !self.session.page.exhausted,
-                        )
-                    )
-                    .map_err(io_error)?;
-                    out.flush().map_err(io_error)?;
+                    chrome_write(&menu::results_menu(
+                        self.session.next_result_id(),
+                        !self.session.page.exhausted,
+                    ))?;
                     let Some(line) = read_line(input)? else {
                         return Ok(());
                     };
                     let mut next: Option<Screen> = None;
                     match menu::parse_input(Screen::Results, &line) {
-                        Input::Choice(1) => return Ok(()),
-                        Input::Choice(2) => next = Some(Screen::SelectResults),
-                        Input::Choice(3) => self.show_next(out)?,
-                        Input::Choice(4) => next = Some(Screen::Query),
-                        Input::Command(c) if c == "quit" => return Ok(()),
-                        Input::Command(c) if c == "next" => self.show_next(out)?,
-                        Input::Command(c) if c == "refine" => next = Some(Screen::Query),
-                        Input::Command(c) if c == "history" => self.show_history(out)?,
-                        Input::Empty => continue,
+                        Input::Choice(1) => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Choice(2) => {
+                            self.invalid = 0;
+                            next = Some(Screen::SelectResults);
+                        }
+                        Input::Choice(3) => {
+                            self.invalid = 0;
+                            self.show_next()?;
+                        }
+                        Input::Choice(4) => {
+                            self.invalid = 0;
+                            self.editing_query = true;
+                            next = Some(Screen::Query);
+                        }
+                        Input::Command(c) if c == "quit" => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Command(c) if c == "next" => {
+                            self.invalid = 0;
+                            self.show_next()?;
+                        }
+                        Input::Command(c) if c == "refine" => {
+                            self.invalid = 0;
+                            self.editing_query = true;
+                            next = Some(Screen::Query);
+                        }
+                        Input::Command(c) if c == "history" => {
+                            self.invalid = 0;
+                            self.show_history(out)?;
+                        }
+                        Input::Empty => {
+                            self.invalid = 0;
+                            continue;
+                        }
                         _ => {
-                            self.invalid(out)?;
+                            // 3 回で「戻る」先は結果メニュー自体（同一一覧の
+                            // 再表示）。§5.1。
+                            self.invalid()?;
                         }
                     }
                     if let Some(screen) = next {
@@ -111,26 +180,38 @@ impl Interactive {
                     }
                 }
                 Screen::SelectResults => {
-                    write!(out, "selection (e.g. 1,3 / 1-3 / R1): ").map_err(io_error)?;
-                    out.flush().map_err(io_error)?;
+                    chrome_write("selection (e.g. 1,3 / 1-3 / R1): ")?;
                     let Some(line) = read_line(input)? else {
                         return Ok(());
                     };
                     match menu::parse_input(Screen::SelectResults, &line) {
                         Input::Selection(selections) => {
-                            self.fetch_selected(out, &selections)?;
+                            self.invalid = 0;
+                            self.fetch_selected(&selections)?;
                             if self.documents.is_empty() {
                                 self.screen = Screen::Results;
                             } else {
                                 self.screen = Screen::Outline;
                             }
                         }
-                        Input::Empty => self.screen = Screen::Results,
-                        Input::Command(c) if c == "back" => self.screen = Screen::Results,
-                        Input::Command(c) if c == "quit" => return Ok(()),
-                        Input::Command(c) if c == "history" => self.show_history(out)?,
+                        Input::Empty => {
+                            self.invalid = 0;
+                            self.screen = Screen::Results;
+                        }
+                        Input::Command(c) if c == "back" => {
+                            self.invalid = 0;
+                            self.screen = Screen::Results;
+                        }
+                        Input::Command(c) if c == "quit" => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Command(c) if c == "history" => {
+                            self.invalid = 0;
+                            self.show_history(out)?;
+                        }
                         _ => {
-                            if self.invalid(out)? {
+                            if self.invalid()? {
                                 self.screen = Screen::Results;
                             }
                         }
@@ -138,18 +219,23 @@ impl Interactive {
                 }
                 Screen::Outline => {
                     self.show_outline(out)?;
-                    write!(out, "{}", menu::outline_menu()).map_err(io_error)?;
-                    out.flush().map_err(io_error)?;
+                    chrome_write(&menu::outline_menu())?;
                     let Some(line) = read_line(input)? else {
                         return Ok(());
                     };
                     let mut next: Option<Screen> = None;
                     match menu::parse_input(Screen::Outline, &line) {
-                        Input::Choice(1) => return Ok(()),
-                        Input::Choice(2) => next = Some(Screen::SelectSections),
+                        Input::Choice(1) => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Choice(2) => {
+                            self.invalid = 0;
+                            next = Some(Screen::SelectSections);
+                        }
                         Input::Choice(3) => {
-                            write!(out, "depth (2-4): ").map_err(io_error)?;
-                            out.flush().map_err(io_error)?;
+                            self.invalid = 0;
+                            chrome_write("depth (2-4): ")?;
                             if let Some(depth_line) = read_line(input)? {
                                 match menu::parse_input(Screen::Outline, &depth_line) {
                                     Input::Choice(n) if (2..=4).contains(&n) => {
@@ -157,20 +243,40 @@ impl Interactive {
                                         self.app.settings.context.outline_depth = n;
                                     }
                                     _ => {
-                                        writeln!(out, "enter a number between 2 and 4")
-                                            .map_err(io_error)?;
+                                        self.renderer.err("enter a number between 2 and 4");
                                     }
                                 }
                             }
                         }
-                        Input::Choice(4) => next = Some(Screen::Results),
-                        Input::Choice(5) => self.show_history(out)?,
-                        Input::Command(c) if c == "quit" => return Ok(()),
-                        Input::Command(c) if c == "back" => next = Some(Screen::Results),
-                        Input::Command(c) if c == "history" => self.show_history(out)?,
-                        Input::Empty => continue,
+                        Input::Choice(4) => {
+                            self.invalid = 0;
+                            next = Some(Screen::Results);
+                        }
+                        Input::Choice(5) => {
+                            self.invalid = 0;
+                            self.show_history(out)?;
+                        }
+                        Input::Command(c) if c == "quit" => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
+                        Input::Command(c) if c == "back" => {
+                            self.invalid = 0;
+                            next = Some(Screen::Results);
+                        }
+                        Input::Command(c) if c == "history" => {
+                            self.invalid = 0;
+                            self.show_history(out)?;
+                        }
+                        Input::Empty => {
+                            self.invalid = 0;
+                            continue;
+                        }
                         _ => {
-                            self.invalid(out)?;
+                            // 3 回で検索結果メニューへ戻る（§5.1）。
+                            if self.invalid()? {
+                                self.screen = Screen::Results;
+                            }
                         }
                     }
                     if let Some(screen) = next {
@@ -178,21 +284,33 @@ impl Interactive {
                     }
                 }
                 Screen::SelectSections => {
-                    write!(out, "section (e.g. D1:S3 / S3): ").map_err(io_error)?;
-                    out.flush().map_err(io_error)?;
+                    chrome_write("section (e.g. D1:S3 / S3): ")?;
                     let Some(line) = read_line(input)? else {
                         return Ok(());
                     };
                     match menu::parse_input(Screen::SelectSections, &line) {
                         Input::Selection(selections) => {
+                            self.invalid = 0;
                             self.read_sections(out, &selections)?;
                             self.screen = Screen::Outline;
                         }
-                        Input::Empty => self.screen = Screen::Outline,
-                        Input::Command(c) if c == "back" => self.screen = Screen::Outline,
-                        Input::Command(c) if c == "quit" => return Ok(()),
+                        Input::Empty => {
+                            self.invalid = 0;
+                            self.screen = Screen::Outline;
+                        }
+                        Input::Command(c) if c == "back" => {
+                            self.invalid = 0;
+                            self.screen = Screen::Outline;
+                        }
+                        Input::Command(c) if c == "quit" => {
+                            self.invalid = 0;
+                            return Ok(());
+                        }
                         _ => {
-                            self.invalid(out)?;
+                            // 3 回で検索結果メニューへ戻る（§5.1）。
+                            if self.invalid()? {
+                                self.screen = Screen::Results;
+                            }
                         }
                     }
                 }
@@ -205,7 +323,7 @@ impl Interactive {
         }
     }
 
-    fn run_search(&mut self, out: &mut dyn Write) -> Result<(), AppError> {
+    fn run_search(&mut self) -> Result<(), AppError> {
         let query = self.query.clone();
         match search_uc::run(&mut self.app, &query, 1) {
             Ok(outcome) => {
@@ -215,44 +333,76 @@ impl Interactive {
                 self.session = search_uc::apply_to_session(&mut self.app, &outcome, &query)?;
                 self.app.set_session(&self.session.session_id);
                 self.documents.clear();
-                writeln!(
-                    out,
-                    "search: {} results {} / {}",
-                    outcome.hits.len(),
-                    outcome
-                        .filtered
-                        .summary_line_for(outcome.hits.len(), outcome.truncated_by_limit),
-                    self.quota_text(Metric::Searches)
-                )
-                .map_err(io_error)?;
+                self.results_start = Some(0);
+                self.search_info_line("search", &outcome);
                 self.screen = Screen::Results;
             }
             Err(err) => {
                 self.renderer.error(&err);
-                if err.code == ErrorCode::E1007 {
-                    self.screen = Screen::Query;
-                    return Ok(());
-                }
                 self.screen = Screen::Query;
             }
         }
         Ok(())
     }
 
-    fn show_results(&self, out: &mut dyn Write) -> Result<(), AppError> {
+    /// `4) Edit the query` — 直前クエリからの `refine`。
+    ///
+    /// `EventType::Refine` 履歴とクエリ変更警告（`W4001`）を `refine`
+    /// ユースケースが発行する（仕様 cli-interface.md §2.1・§5.1、
+    /// search.md）。 Issue #63: 従来は新規 `search` を呼んでいた。
+    fn run_refine(&mut self, new_query: &str) -> Result<(), AppError> {
+        let previous = self.query.clone();
+        match search_uc::refine(&mut self.app, &previous, new_query) {
+            Ok(outcome) => {
+                for w in &outcome.warnings {
+                    self.renderer.warn(w);
+                }
+                self.session = search_uc::apply_to_session(&mut self.app, &outcome, new_query)?;
+                self.app.set_session(&self.session.session_id);
+                self.documents.clear();
+                self.query = new_query.to_string();
+                self.results_start = Some(0);
+                self.search_info_line("refined", &outcome);
+                self.screen = Screen::Results;
+            }
+            Err(err) => {
+                self.renderer.error(&err);
+                self.screen = Screen::Query;
+            }
+        }
+        Ok(())
+    }
+
+    /// 検索・再検索の情報行（仕様 §2.5）。進捗なので標準エラー。
+    fn search_info_line(&self, verb: &str, outcome: &search_uc::SearchOutcome) {
+        self.renderer.info(&format!(
+            "{verb}: {} results {} / {}",
+            outcome.hits.len(),
+            outcome
+                .filtered
+                .summary_line_for(outcome.hits.len(), outcome.truncated_by_limit),
+            self.quota_text(Metric::Searches)
+        ));
+    }
+
+    fn show_results(&mut self, out: &mut dyn Write) -> Result<(), AppError> {
+        let len = self.session.results.len();
+        // 明示した開始位置（直後の検索・`next` の新規結果）を優先し、
+        // 無ければ末尾 `ui.pageSize` 件のウィンドウを再表示する。
+        // 仕様 §2.1: 「取得済みの結果は再表示せず」。Issue #63: 従来は
+        // `let _ = start;` で開始位置を捨てて R1 から全件を再表示していた。
         let start = self
-            .session
-            .results
-            .len()
-            .saturating_sub(self.app.settings.ui.page_size);
-        let _ = start;
+            .results_start
+            .take()
+            .unwrap_or(len.saturating_sub(self.app.settings.ui.page_size))
+            .min(len);
         writeln!(
             out,
             "Q: {}    engine: {}",
             self.query, self.session.last_engine
         )
         .map_err(io_error)?;
-        for hit in &self.session.results {
+        for hit in &self.session.results[start..] {
             let snippet = hit.snippet.clone().unwrap_or_default();
             let title_limit = self.app.settings.search.title_chars;
             let snippet_limit = self.app.settings.search.snippet_chars;
@@ -277,22 +427,37 @@ impl Interactive {
         Ok(())
     }
 
-    fn show_next(&mut self, out: &mut dyn Write) -> Result<(), AppError> {
+    fn show_next(&mut self) -> Result<(), AppError> {
         let query = self.query.clone();
         let page = self.session.page.clone();
+        let previous_len = self.session.results.len();
         match search_uc::next(&mut self.app, &query, &page) {
             Ok(outcome) => {
+                // 取得中の警告は失わない（Issue #63: 従来は表示しなかった）。
+                for w in &outcome.warnings {
+                    self.renderer.warn(w);
+                }
                 let session = search_uc::apply_to_session(&mut self.app, &outcome, &query)?;
                 self.session = session;
-                writeln!(
-                    out,
-                    "added {} results (page {}); searches {}/{}",
+                // 追加された結果のみを表示（取得済みは再表示しない、§2.1）。
+                self.results_start = Some(previous_len);
+                self.renderer.info(&format!(
+                    "added {} results (page {}){}; searches {}/{}",
                     outcome.hits.len(),
                     outcome.page.page,
+                    if outcome.filtered.removed == 0 && outcome.truncated_by_limit == 0 {
+                        String::new()
+                    } else {
+                        format!(
+                            " {}",
+                            outcome
+                                .filtered
+                                .summary_line_for(outcome.hits.len(), outcome.truncated_by_limit)
+                        )
+                    },
                     self.quota_used(Metric::Searches),
                     self.quota_limit(Metric::Searches)
-                )
-                .map_err(io_error)?;
+                ));
                 self.screen = Screen::Results;
             }
             Err(err) => {
@@ -303,11 +468,7 @@ impl Interactive {
         Ok(())
     }
 
-    fn fetch_selected(
-        &mut self,
-        out: &mut dyn Write,
-        selections: &[select::Selection],
-    ) -> Result<(), AppError> {
+    fn fetch_selected(&mut self, selections: &[select::Selection]) -> Result<(), AppError> {
         let mut ids: Vec<u32> = Vec::new();
         for selection in selections {
             for r in &selection.refs {
@@ -319,13 +480,13 @@ impl Interactive {
             }
         }
         if ids.is_empty() {
-            writeln!(out, "select results (e.g. 1,3)").map_err(io_error)?;
+            self.renderer.err("select results (e.g. 1,3)");
             return Ok(());
         }
         self.documents.clear();
         for id in ids {
             let Some(hit) = self.session.find_result(id) else {
-                writeln!(out, "R{id} is not in the list").map_err(io_error)?;
+                self.renderer.err(&format!("R{id} is not in the list"));
                 continue;
             };
             let url = crate::core::url::parse(&hit.url)?;
@@ -334,14 +495,12 @@ impl Interactive {
                     for w in &fetched.warnings {
                         self.renderer.warn(w);
                     }
-                    writeln!(
-                        out,
+                    self.renderer.info(&format!(
                         "fetched D{} {} chars / {}",
                         fetched.document.id,
                         fetched.document.chars,
                         self.quota_text(Metric::Fetches)
-                    )
-                    .map_err(io_error)?;
+                    ));
                     self.reload_session()?;
                     self.documents.push(fetched.document);
                 }
@@ -394,7 +553,7 @@ impl Interactive {
         for selection in selections {
             let document_id = selection.document.or(single);
             let Some(document_id) = document_id else {
-                writeln!(out, "specify a document (e.g. D1:S3)").map_err(io_error)?;
+                self.renderer.err("specify a document (e.g. D1:S3)");
                 continue;
             };
             let mut sections = Vec::new();
@@ -419,7 +578,8 @@ impl Interactive {
         let mut chosen: Vec<(DocumentRef, Vec<u32>)> = Vec::new();
         for (document_id, sections) in by_doc {
             let Some(doc) = self.session.find_document(document_id).cloned() else {
-                writeln!(out, "D{document_id} has not been fetched").map_err(io_error)?;
+                self.renderer
+                    .err(&format!("D{document_id} has not been fetched"));
                 continue;
             };
             chosen.push((doc, sections));
@@ -450,14 +610,12 @@ impl Interactive {
                         write!(out, "{block}").map_err(io_error)?;
                         record.push((doc.id, body.heading_id));
                     }
-                    writeln!(
-                        out,
+                    self.renderer.info(&format!(
                         "(output {} chars / budget {} chars / {})",
                         outcome.total_chars,
                         outcome.budget,
                         self.quota_text(Metric::Chars)
-                    )
-                    .map_err(io_error)?;
+                    ));
                 }
                 Err(err) => self.renderer.error(&err),
             }
@@ -486,24 +644,22 @@ impl Interactive {
         Ok(())
     }
 
-    fn show_help(&mut self, out: &mut dyn Write) -> Result<(), AppError> {
-        writeln!(
-            out,
-            "commands: q=quit  n=next page  r=edit query  s=history  h=help"
-        )
-        .map_err(io_error)?;
+    /// ヘルプ（標準エラー、§4.1）。
+    fn show_help(&mut self) -> Result<(), AppError> {
+        self.renderer
+            .err("commands: q=quit  n=next page  r=edit query  s=history  h=help");
         Ok(())
     }
 
-    /// 不正入力を数え、3 回で強制的に戻す。
-    fn invalid(&mut self, out: &mut dyn Write) -> Result<bool, AppError> {
+    /// 不正入力を数え、3 回で `true`（強制的に戻す）。標準エラー（§4.1）。
+    /// 正常入力の各処理で `self.invalid = 0` をリセットする（Issue #63:
+    /// 従来はリセットされず累積 3 回で終了していた）。
+    fn invalid(&mut self) -> Result<bool, AppError> {
         self.invalid += 1;
-        writeln!(
-            out,
+        self.renderer.err(&format!(
             "cannot parse the input (attempt {} of 3 before returning)",
             self.invalid
-        )
-        .map_err(io_error)?;
+        ));
         if self.invalid >= 3 {
             self.invalid = 0;
             return Ok(true);
@@ -556,6 +712,14 @@ impl Interactive {
     pub fn documents(&self) -> &[DocumentRef] {
         &self.documents
     }
+}
+
+/// メニュー・プロンプトなど結果データ以外のテキストを標準エラーへ出す
+/// （仕様 cli-interface.md §4.1: リダイレクトしても結果データを汚さない）。
+fn chrome_write(text: &str) -> Result<(), AppError> {
+    eprint!("{text}");
+    let mut stderr = std::io::stderr();
+    stderr.flush().map_err(io_error)
 }
 
 fn read_line(input: &mut dyn BufRead) -> Result<Option<String>, AppError> {

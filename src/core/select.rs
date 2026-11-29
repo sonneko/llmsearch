@@ -2,8 +2,10 @@
 
 use crate::core::errors::{AppError, ErrorCode};
 
-/// 選択子の区切り。半角カンマに加え、全角読点も受ける（入力のゆらぎ吸収）。
-const SEPARATORS: [char; 2] = [',', '、']; // m10:allow-japanese
+/// 選択子の区切り。カンマ、空白、読点のいずれも受け付ける
+/// （仕様 cli-interface.md §2.2「区切り文字はカンマ、空白、読点の
+/// いずれも受け付ける」。入力のゆらぎ吸収）。
+const SEPARATORS: [char; 4] = [',', '、', ' ', '\u{3000}']; // m10:allow-japanese
 
 /// 選択の対象種別。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -261,5 +263,23 @@ mod tests {
         let s = parse("1 2").unwrap();
         assert_eq!(s.len(), 1);
         assert_eq!(s[0].refs.len(), 2);
+    }
+
+    /// `D1:` 後の節一覧でも空白区切りを受け付ける（仕様 §2.2）。
+    #[test]
+    fn document_section_list_accepts_space_separator() {
+        let s = parse("D1:S1 S2").unwrap();
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].document, Some(1));
+        assert_eq!(
+            s[0].refs,
+            vec![
+                Ref::Id { prefix: 'S', id: 1 },
+                Ref::Id { prefix: 'S', id: 2 }
+            ]
+        );
+        // 混合（カンマ＋空白＋読点）も同じ。
+        let s = parse("D1:S1,S2 S3、S4").unwrap(); // m10:allow-japanese
+        assert_eq!(s[0].refs.len(), 4);
     }
 }
