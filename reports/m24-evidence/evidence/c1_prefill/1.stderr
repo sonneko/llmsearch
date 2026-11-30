@@ -1,0 +1,13 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+session 20261130-085417-2502 (resume with --session 20261130-085417-2502)
+query: search: 7 results (filters: showing 7 of 10 results; 3 beyond --limit) / 1/1000 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R8 onward
+  4) Edit the query
+> query: alpha queryrefined: 7 results (filters: showing 7 of 10 results; 3 beyond --limit) / 2/1000 (session)
+  1) Quit
+  2) Select results (multiple allowed)
+  3) Show results from R8 onward
+  4) Edit the query
+> 

@@ -1,0 +1,44 @@
+Q: alpha query    engine: stub
+[R1] Doc 1
+     http://127.0.0.1:54677/doc/1
+     doc
+[R2] Doc 2
+     http://127.0.0.1:54677/doc/2
+     doc
+[R3] Doc 3
+     http://127.0.0.1:54677/doc/3
+     doc
+[R4] Doc 4
+     http://127.0.0.1:54677/doc/4
+     doc
+[R5] B1
+     http://host-b.example/b1
+     b
+[R6] B2
+     http://host-b.example/b2
+     b
+[R7] B3
+     http://host-b.example/b3
+     b
+Q: !beta    engine: stub
+[R1] Doc 1
+     http://127.0.0.1:54677/doc/1
+     doc
+[R2] Doc 2
+     http://127.0.0.1:54677/doc/2
+     doc
+[R3] Doc 3
+     http://127.0.0.1:54677/doc/3
+     doc
+[R4] Doc 4
+     http://127.0.0.1:54677/doc/4
+     doc
+[R5] B1
+     http://host-b.example/b1
+     b
+[R6] B2
+     http://host-b.example/b2
+     b
+[R7] B3
+     http://host-b.example/b3
+     b

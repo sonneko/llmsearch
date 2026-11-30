@@ -1,0 +1,42 @@
+Explore the web step by step like a human would, without burning the LLM context
+
+Usage: llmsearch [OPTIONS] [COMMAND]
+
+Commands:
+  search   Search the web and print the results
+  next     Fetch the next page of the same query
+  refine   Change the query and search again
+  outline  Fetch and convert a document, then print its outline
+  read     Print the text of a section
+  history  Browse, export, or clear the history
+  engines  Inspect, validate, or try engine definitions
+  network  Inspect or validate network profiles
+  filters  Inspect or validate filter sets
+  quota    Inspect, reset, or check the quota
+  config   Show, initialize, or validate the configuration
+  doctor   Diagnose the environment, network, and configuration
+  help     Print this message or the help of the given subcommand(s)
+
+Options:
+      --json                Emit JSON Lines on stdout
+      --session <ID>        Resume an existing session (unknown IDs are rejected)
+      --engine <ID>         Use another search engine for this run (`id` or `id@variant`)
+      --language <TAG>      Set the language sent to the search engine (`search.language`)
+      --network <ID>        Use another network profile
+      --filters <ID>        Use another filter set
+      --quota <ID>          Use another quota policy
+      --no-filter           Disable the result and content filters (the result caps `maxPerHost` /
+                            `maxResults` and the default content removals still apply)
+      --no-cache            Do not read or write the cache
+      --refresh             Ignore the cache and fetch again
+      --config <PATH>       Use an explicit configuration file
+      --state-dir <PATH>    Use an explicit state directory
+      --engines-dir <PATH>  Additional engine definition directories (repeatable)
+      --no-color            Disable decorations
+      --color               Force ANSI color in text output, including when stdout is not a terminal
+                            (ignored with --json)
+      --quiet               Suppress progress and warning text (structured operation warnings remain
+                            in JSON)
+      --verbose             Add diagnostics to stderr
+  -h, --help                Print help
+  -V, --version             Print version

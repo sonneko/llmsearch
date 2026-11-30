@@ -1,0 +1,9 @@
+--- D1:S1 | Top | h1 | 18 chars ---
+[untrusted] http://127.0.0.1:54677/doc/1
+# Top
+
+intro body
+--- end ---
+
+(2 child sections omitted)
+(output 18 chars / budget 8000 chars)

@@ -1,0 +1,8 @@
+session.searches                  1 / 1000
+day.searches                      1 / 2000     2026-12-01T00:00 local
+session.fetches                   0 / 1000
+day.fetches                       0 / 2000     2026-12-01T00:00 local
+session.results                  10 / 5000
+day.results                      10 / 10000    2026-12-01T00:00 local
+session.chars                     0 / 2000000
+day.chars                         0 / 5000000  2026-12-01T00:00 local

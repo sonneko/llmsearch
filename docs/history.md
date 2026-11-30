@@ -481,9 +481,58 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
 - 対応内容: 発行箇所のない 5 コード（`E3001` / `E3003` / `E4005` / `E4006` / `E5003`）に `E2007` と同様の「現状発行しない」注記と実際の代替経路を仕様へ追加、`E3003` の hint を実在キー（`network/<id>.json` のトップレベル `charset`）へ修正、`W4002` の引数順序（定義 ID → パス）を修正、`W4001` の発生条件に `refine` による検索語変更を仕様へ追記、`doctor` 到達性を診断専用プロファイル（再試行無効・3 秒固定）と `HEAD` 1 回へ固定、`rustc --version` の `rustc ` プレフィックス除去で版数行の重複表示を解消（PR #69）。
 - 検証: `REF:reports/m22-validation.md` と `REF:reports/m22-evidence/` に d1〜d4 の BEFORE/AFTER ループバック証拠、#64 の全サブコマンド sweep で差分なしを確認。品質ゲートは `REF:scripts/verify.sh --quick`。
 
-### [HIST:MILESTONE:M023] 2026-11-29 M23（未対応 Issue の closeout とトップレベル文書の状態復元）完了（マージ待ち） <a id="hist-milestone-m023"></a>
+### [HIST:MILESTONE:M023] 2026-11-29 M23（未対応 Issue の closeout とトップレベル文書の状態復元）完了（PR #70 マージ済み、`a2b549b`） <a id="hist-milestone-m023"></a>
 [HIST-TAG: category=MILESTONE id=M023 topics=m23,closeout,docsync,history-restore,verify-docs-rule8]
 
 - 背景: open な GitHub Issue 31 件（#4/#5/#7/#9/#12/#21/#23、#37〜#44、#47/#48、#50/#51、#53〜#64）はすべて修正が `develop` にマージ済みだが closeout 記録がなく、M21 の退行で `plans.md` の M13〜M14 / M17〜M19 の記録と本履歴ログの `M014`〜`M018` エントリ・`handoff.md` の現行状態記述が失われていた。
 - 対応内容: `testing.md` §1.7「プロジェクト状態整合の受入基準」を新設。`REF:docs/script/verify-docs.py` に rule-8（`project-status` 行とマイルストーンアンカーの双方向一致検査）を追加。`plans.md` / `handoff.md` を現行状態へ復元・訂正し、本履歴ログに `M010`〜`M012` / `M019`〜`M023` の補記を追記して `M014`〜`M018` を復元。`REF:reports/m23-evidence/closeout.py`（`127.0.0.1` ループバック＋実バイナリ）で open Issue 各件の決定論的挙動をアサーションし、Issue 別の closeout マトリクスを `REF:reports/m23-validation.md` に記録した。
 - 検証: closeout スイープ全件通過、`cargo test --locked --all-targets` 全通過、`python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` 通過。Issue のクローズは行わない（運用上、ユーザーが本マトリクスに基づいて実行）。
+
+### [HIST:DECISION:D035] 2026-11-30 M21 質問パネル #63-3（対話モードのクエリ編集・プリフィル）を「prefill + §5.1 修正」で決着し、M21 の実装を検証して確定 <a id="hist-decision-d035"></a>
+[HIST-TAG: category=DECISION id=D035 topics=m21,panel-63-3,interactive,prefill,w4001,issue-63]
+
+- 背景: M21（PR #68）完了時に質問パネルで判断が保留だった項目。パネルの推奨は「prefill + §5.1 修正」（`4) Edit the query` で現在の検索語を初期値として表示し、仕様の §2.1 / §5.1 の矛盾を §2.1 優先で解消）。
+- 検証（M24、`REF:reports/m24-evidence/m24_verify.py` c1 / c2、`127.0.0.1` PTY 駆動＋実バイナリ）:
+  - `4) Edit the query` 選択時に `query: <現在の検索語>` を stderr で事前入力表示（prefill）すること。
+  - 空入力の Enter は初期値（＝現在のクエリ）で再検索し、正規化後同一のため `W4001` を出さないこと（c1: 2 回の検索が同一クエリ、W4001 0 件）。
+  - 履歴に `type=refine` 1 件（`payload.query == payload.previous == 現在のクエリ`）が記録されること。
+  - クエリ画面で先頭が `!` の入力は検索語として扱う（ヘルプ表示に落ちない）。初期画面（c2a: `!bang test` がそのまま検索語）と編集画面（c2b: `!beta` が新クエリ、`W4001 changed the query from 'alpha query' to '!beta'`）の双方を確認。
+- 決定: M21（PR #68）は推奨案どおり実装・仕様化済みと判定し、追加のコード変更は不要と確定した。仕様 `cli-interface.md` §2.1 / §5.1（prefill・空 Enter 再検索・`q` 終了）と実装（`src/ui/interactive.rs`、`src/ui/menu.rs`、`src/usecases/search.rs::refine`）の一致を実行で確認済み。
+
+### [HIST:DECISION:D036] 2026-11-30 M21 質問パネル #61-4（quota show の残量列）を「§4.3 に従い残量列を削除、§4.4 表文言を調整」で決着し、残余の仕様文言を修正 <a id="hist-decision-d036"></a>
+[HIST-TAG: category=DECISION id=D036 topics=m21,panel-61-4,quota,show,remaining,issue-61]
+
+- 背景: M21（PR #68）完了時の質問パネルで、パネルの推奨は「remove the remaining column, conform to §4.3, and adjust the wording in the §4.4 table」。
+- 検証（M24、`REF:reports/m24-evidence/m24_verify.py` c3）:
+  - `quota show`（テキスト）は §4.3 の例の書式 `name  used / limit  [リセット時刻]` で出力し、`remaining` を一切含めないこと（実測で全行が `name  used / limit` パターンに一致）。
+  - `quota show --json` は `quota` イベントの `metrics[]` の各要素に `remaining` を含めること。
+- 決定: M21 はテキスト出力・JSON・設計書（`designs/quotas.md` §4.3「`(remaining N)` 列は出さない」）まで推奨案どおり実装済みと判定した。ただし**仕様 `quotas.md` §4.4 のコマンド表の `quota show` 行が「上限・消費量・残量・リセット時刻」と残量を列挙したまま**で、「§4.4 表文言を調整」の部分が未反映だったため、M24 で「全項目の上限・消費量・リセット時刻を表示する（§4.3 の例の書式。残量は `--json` 出力のみに含む）」へ修正した。
+
+### [HIST:DECISION:D037] 2026-11-30 M21 質問パネル #55-5（omittedChildren の出力）を「JSON + text」で決着し、M21 の実装を検証して確定 <a id="hist-decision-d037"></a>
+[HIST-TAG: category=DECISION id=D037 topics=m21,panel-55-5,omitted-children,read,children,issue-55]
+
+- 背景: M21（PR #68）完了時の質問パネルで、パネルの推奨は「omittedChildren in JSON + text」（子節を省略したとき、JSON `content` イベントに `omittedChildren` を載せ、テキストに `(N child sections omitted)` 行を出す）。
+- 検証（M24、`REF:reports/m24-evidence/m24_verify.py` c4、子見出し 2 節を持つループバック文書 `Top` 節）:
+  - 既定（子節を含む）で `read R1 --section S1` すると子節本文を含むこと、JSON `content` イベントの `omittedChildren` が `0` であること。
+  - `--no-children` で `read` すると子節本文が省略され、テキストに `(2 child sections omitted)` 行が出ること、JSON `content` イベントの `omittedChildren` が `2` であること。
+- 決定: M21（PR #68）は推奨案どおり実装・仕様化済みと判定し、追加のコード変更は不要と確定した。仕様 `context-assembly.md` §3.2・`agent-integration.md`（`content` イベントのキー）と実装（`src/usecases/document.rs`、`src/ui/commands.rs`）の一致を実行で確認済み。
+
+### [HIST:DECISION:D038] 2026-11-30 `--no-filter` でも `maxPerHost` / `maxResults` は適用する（安全不変条件として保持） <a id="hist-decision-d038"></a>
+[HIST-TAG: category=DECISION id=D038 topics=no-filter,maxperhost,maxresults,safety-invariant,filters]
+
+- 背景: `--no-filter` 指定時にフィルタ集合の結果数上限（`maxPerHost` / `maxResults`）が引き続き適用される件について、判断が保留になっていた（仕様 `filters.md` §5.3 は当初から「常に適用」と記載）。変更案（上限も含めて無効化する純粋 raw モード）との比較検討。
+- 検証（M24、`REF:reports/m24-evidence/m24_verify.py` c5、`deny: host-c` + `maxPerHost: 2` + `maxResults: 3` のフィルタ集合と 10 件の多ホスト検索結果）:
+  - フィルタ有効時: `deny` で 3 件除外 → `maxPerHost` で 3 件切捨て → `maxResults` で `kept=3`（`truncatedByMaxPerHost=3`, `truncatedByMaxResults=1`）。
+  - `--no-filter` 時: `filtered.disabled=true` で `deny` は迂回されるが、`maxPerHost` による切捨て 4 件・`maxResults` による `kept=3`（`truncatedByMaxResults=3`）が引き続き適用されること（footer: `(filters: disabled; showing 3 of 10 results; 4 omitted by maxPerHost; 3 omitted by maxResults)`）。
+- 決定: **保持**する（変更案は採用しない）。理由は安全性の不変条件であること: `--no-filter` の目的は利用者の自前 `deny` / `allow` / `require` 規則と本文後処理フィルタのバイパス（デバッグ・確認用）であり、コンテキスト消費の上限とサイトへの負荷制限（本ツールの安全方針の核心）を CLI フラグ一つで解除してはならない。本文の既定除去要素（`stripSelectors` / `DEFAULT_STRIP`）と同様に、無効化する手段は提供しない。仕様 `filters.md` §5.3 に「安全不変条件」として明記し、`--help`（`src/ui/cli.rs`）と README「制限と注意」に「`--no-filter` でも結果数上限は効く」ことを明示した。設計書 `filters.md` の `--no-filter` 節も整合済み。
+
+### [HIST:MILESTONE:M024] 2026-11-30 M24（M21 残件の判断クローズと M23 マージ後の文書同期）完了（マージ待ち） <a id="hist-milestone-m024"></a>
+[HIST-TAG: category=MILESTONE id=M024 topics=m24,m21-residuals,panel-decisions,no-filter,safety-invariant,docsync,issue-55,issue-61,issue-63]
+
+- 背景: M23（PR #70, `a2b549b`）マージ後。M21 の質問パネルで判断が保留だった 3 件（#63-3 / #61-4 / #55-5）の決着と、`--no-filter` 上限適用件の判断（指定: 保持）が未処理だった。
+- 対応内容:
+  1. パネル 3 件を実バイナリ＋`127.0.0.1` PTY 駆動で批判検証し（`REF:reports/m24-evidence/m24_verify.py` c1〜c4）、#63-3 / #55-5 は M21（PR #68）で推奨案どおり実装済みと確定（D035 / D037）、#61-4 は残余の**仕様 `quotas.md` §4.4 表文言**のみ修正（D036）。
+  2. `--no-filter` の `maxPerHost` / `maxResults` 適用を安全不変条件として**保持**と決定（D038）。仕様 `filters.md` §5.3・`cli-interface.md` §1.3 に明記、`--help` 文言（`src/ui/cli.rs`）と README「制限と注意」に「`--no-filter` でも結果数上限は効く」ことを追加。
+  3. 文書同期: `plans.md` / `handoff.md` の SYNC 行と `history.md` で M23 を「完了（PR #70 マージ済み、`a2b549b`）」へ訂正、`handoff.md` §2 / §3 を現行（base `a2b549b`・M24 進行中）へ更新。
+- 検証: `REF:reports/m24-evidence/m24_verify.py`（`127.0.0.1` ループバックスタブ＋実バイナリ、38 アサーション全件通過・再現可能）、`cargo test --locked --all-targets` 全通過、`python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` 通過。
+- 状態: 完了（develop 向け PR を作成済み、#55 / #61 / #63 を参照。マージは進行役が行う）。

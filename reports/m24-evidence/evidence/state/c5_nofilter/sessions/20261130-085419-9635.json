@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261130-085419-9635",
+  "createdAt": "2026-11-30T08:54:19Z",
+  "updatedAt": "2026-11-30T08:54:19Z",
+  "queries": [
+    {
+      "query": "cap",
+      "engine": "stub",
+      "at": "2026-11-30T08:54:19.332795553+00:00",
+      "results": 3,
+      "filtered": 4
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "Doc 1",
+      "url": "http://127.0.0.1:54677/doc/1",
+      "site": "127.0.0.1",
+      "snippet": "doc",
+      "engine": "stub"
+    },
+    {
+      "id": 2,
+      "rank": 2,
+      "title": "Doc 2",
+      "url": "http://127.0.0.1:54677/doc/2",
+      "site": "127.0.0.1",
+      "snippet": "doc",
+      "engine": "stub"
+    },
+    {
+      "id": 3,
+      "rank": 3,
+      "title": "B1",
+      "url": "http://host-b.example/b1",
+      "site": "host-b.example",
+      "snippet": "b",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": false
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "cap",
+  "lastEngine": "stub"
+}
