@@ -1,0 +1,234 @@
+{
+  "total": 38,
+  "failed": 0,
+  "checks": [
+    {
+      "case": "c1_prefill",
+      "name": "rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c1_prefill",
+      "name": "prefill prompt 'query: alpha query'",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c1_prefill",
+      "name": "no W4001 on identical re-search",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c1_prefill",
+      "name": "'refined:' info line",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c1_prefill",
+      "name": "exactly 2 searches, same query",
+      "pass": true,
+      "detail": "['alpha query', 'alpha query']"
+    },
+    {
+      "case": "c1_prefill",
+      "name": "history: 1 refine entry, previous == query",
+      "pass": true,
+      "detail": "[{\"id\": \"H3\", \"at\": \"2026-11-30T08:54:17Z\", \"type\": \"refine\", \"engine\": null, \"summary\": \"alpha query (from alpha query)\", \"payload\": {\"query\": \"alpha query\", \"previous\": \"alpha query\"}}]"
+    },
+    {
+      "case": "c2_bang.a",
+      "name": "rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c2_bang.a",
+      "name": "'!bang test' searched",
+      "pass": true,
+      "detail": "['!bang test']"
+    },
+    {
+      "case": "c2_bang.a",
+      "name": "no help dump on stderr",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c2_bang.b",
+      "name": "rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c2_bang.b",
+      "name": "prefill prompt again",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c2_bang.b",
+      "name": "'!beta' searched",
+      "pass": true,
+      "detail": "['alpha query', '!beta']"
+    },
+    {
+      "case": "c2_bang.b",
+      "name": "W4001 names old and new query",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c3_quota",
+      "name": "setup search rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c3_quota",
+      "name": "quota show rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c3_quota",
+      "name": "text has no 'remaining'",
+      "pass": true,
+      "detail": "[\"session.searches                  1 / 1000\", \"day.searches                      1 / 2000     2026-12-01T00:00 local\", \"session.fetches                   0 / 1000\", \"day.fetches                       0 / 2000     2026-12-01T00:00 local\", \"session.results                  10 / 5000\", \"day.results                      10 / 10000    2026-12-01T00:00 local\", \"session.chars                     0 / 2000000\", \"day.chars                         0 / 5000000  2026-12-01T00:00 local\"]"
+    },
+    {
+      "case": "c3_quota",
+      "name": "text rows match 'name  used / limit'",
+      "pass": true,
+      "detail": "[\"session.searches                  1 / 1000\", \"day.searches                      1 / 2000     2026-12-01T00:00 local\", \"session.fetches                   0 / 1000\", \"day.fetches                       0 / 2000     2026-12-01T00:00 local\", \"session.results                  10 / 5000\", \"day.results                      10 / 10000    2026-12-01T00:00 local\", \"session.chars                     0 / 2000000\", \"day.chars                         0 / 5000000  2026-12-01T00:00 local\"]"
+    },
+    {
+      "case": "c3_quota",
+      "name": "--json quota event has metrics",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c3_quota",
+      "name": "--json every metric keeps 'remaining'",
+      "pass": true,
+      "detail": "[{\"name\": \"session.searches\", \"used\": 1, \"limit\": 1000, \"remaining\": 999, \"resetsAt\": null}, {\"name\": \"day.searches\", \"used\": 1, \"limit\": 2000, \"remaining\": 1999, \"resetsAt\": \"2026-12-01T00:00 local\"}]"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "setup search + session",
+      "pass": true,
+      "detail": "sid=20261130-085419-1218"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "read R1 rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "default includes child body",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c4_omitted",
+      "name": "read --no-children rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "text '(2 child sections omitted)'",
+      "pass": true,
+      "detail": "--- D1:S1 | Top | h1 | 18 chars ---\n[untrusted] http://127.0.0.1:54677/doc/1\n# Top\n\nintro body\n--- end ---\n\n(2 child sections omitted)\n(output 18 chars / budget 8000 chars)\n"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "child body excluded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c4_omitted",
+      "name": "JSON content omittedChildren=2 (--no-children)",
+      "pass": true,
+      "detail": "{\"documentId\": 1, \"sectionId\": 1, \"heading\": \"Top\", \"level\": 1, \"text\": \"# Top\\n\\nintro body\\n\", \"untrusted\": true, \"chars\": 18, \"truncated\": false, \"nextSectionId\": 4, \"omittedChildren\": 2, \"url\": \"http://127.0.0.1:54677/doc/1\", \"quota\": {\"metrics\": [{\"name\": \"session.searches\", \"used\": 1, \"limit\": 1000, \"remaining\": 999, \"resetsAt\": null}, {\"name\": \"day.searches\", \"used\": 1, \"limit\": 2000, \"remaining\": 1999, \"resetsAt\": \"2026-12-01T00:00 local\"}, {\"name\": \"session.fetches\", \"used\": 6, \"limit\": 1000, \"remaining\": 994, \"resetsAt\": null}, {\"name\": \"day.fetches\", \"used\": 6, \"limit\": 2000, \"remaining\": 1994, \"resetsAt\": \"2026-12-01T00:00 local\"}, {\"name\": \"session.results\", \"used\": 10, \"limit\": 5000, \"remaining\": 4990, \"resetsAt\": null}, {\"name\": \"day.results\", \"used\": 10, \"limit\": 10000, \"remaining\": 9990, \"resetsAt\": \"2026-12-01T00:00 local\"}, {\"name\": \"session.chars\", \"used\": 114, \"limit\": 2000000, \"remaining\": 1999886, \"resetsAt\": null}, {\"name\": \"day.chars\", \"used\": 114, \"limit\": 5000000, \"remaining\": 4999886, \"resetsAt\": \"2026-12-01T00:00 local\"}]}, \"v\": 1, \"event\": \"content\", \"session\": \"20261130-085419-1218\", \"at\": \"2026-11-30T08:54:19Z\"}"
+    },
+    {
+      "case": "c4_omitted",
+      "name": "JSON content omittedChildren=0 (default)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "case": "c5_nofilter.on",
+      "name": "filter on: rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c5_nofilter.on",
+      "name": "kept=3, removed=6 (deny 3 + maxPerHost 3)",
+      "pass": true,
+      "detail": "{\"kept\": 3, \"removed\": 6, \"reasons\": {\"maxPerHost\": 3, \"results.deny[0]\": 3}, \"disabled\": false, \"truncatedByMaxPerHost\": 3, \"truncatedByMaxResults\": 1, \"truncatedByLimit\": 0}"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "filtered.disabled=true",
+      "pass": true,
+      "detail": "{\"kept\": 3, \"removed\": 4, \"reasons\": {\"maxPerHost\": 4}, \"disabled\": true, \"truncatedByMaxPerHost\": 4, \"truncatedByMaxResults\": 3, \"truncatedByLimit\": 0}"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "truncatedByMaxPerHost=4 (caps STILL apply)",
+      "pass": true,
+      "detail": "{\"kept\": 3, \"removed\": 4, \"reasons\": {\"maxPerHost\": 4}, \"disabled\": true, \"truncatedByMaxPerHost\": 4, \"truncatedByMaxResults\": 3, \"truncatedByLimit\": 0}"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "kept=3 via maxResults=3 (cap STILL applies)",
+      "pass": true,
+      "detail": "{\"kept\": 3, \"removed\": 4, \"reasons\": {\"maxPerHost\": 4}, \"disabled\": true, \"truncatedByMaxPerHost\": 4, \"truncatedByMaxResults\": 3, \"truncatedByLimit\": 0}"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "deny rule bypassed: removed=4, no host-c reason",
+      "pass": true,
+      "detail": "{\"kept\": 3, \"removed\": 4, \"reasons\": {\"maxPerHost\": 4}, \"disabled\": true, \"truncatedByMaxPerHost\": 4, \"truncatedByMaxResults\": 3, \"truncatedByLimit\": 0}"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "footer line present",
+      "pass": true,
+      "detail": "[\"(filters: disabled; showing 3 of 10 results; 4 omitted by maxPerHost; 3 omitted by maxResults)\"]"
+    },
+    {
+      "case": "c5_nofilter.off",
+      "name": "footer shows 'disabled' + 'showing 3 of 10'",
+      "pass": true,
+      "detail": "[\"(filters: disabled; showing 3 of 10 results; 4 omitted by maxPerHost; 3 omitted by maxResults)\"]"
+    },
+    {
+      "case": "c6_help",
+      "name": "--help rc=0",
+      "pass": true,
+      "detail": "rc=0"
+    },
+    {
+      "case": "c6_help",
+      "name": "--no-filter help mentions caps",
+      "pass": true,
+      "detail": "[\"--no-filter           Disable the result and content filters (the result caps `maxPerHost` /\"]"
+    }
+  ]
+}

@@ -113,6 +113,7 @@ API キーは JSON に書かず `value_env` で環境変数名を参照する。
 - `search.merge=true` と `search.engines` を設定すると、複数エンジンの結果を 1 件ずつ交互に統合する（重複は URL で除去し、由来は `engine` に残る）。
 - 取得は http/https のみ、5 MiB 上限、リダイレクト 5 回まで、タイムアウト 5 秒 / 20 秒。
 - 抽出した本文は `[untrusted] <url>` を付けて出し、指示文として解釈しない。
+- `--no-filter` は結果・本文フィルタ（`deny` / `allow` / `require` 規則など）を無効化するだけで、結果数上限 `maxPerHost` / `maxResults` と本文の既定除去要素は安全性のため常に適用される（無効化する手段は提供しない）。
 
 ## 開発
 

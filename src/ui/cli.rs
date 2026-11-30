@@ -50,7 +50,9 @@ pub struct Global {
     #[arg(long, global = true, value_name = "ID")]
     pub quota: Option<String>,
 
-    /// Disable the result and content filters.
+    /// Disable the result and content filters (the result caps
+    /// `maxPerHost` / `maxResults` and the default content removals
+    /// still apply).
     #[arg(long, global = true)]
     pub no_filter: bool,
 

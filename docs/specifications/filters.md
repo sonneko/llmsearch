@@ -181,4 +181,4 @@
 
 ### 5.3 無効化
 
-`--no-filter` 指定時は、結果の `deny` / `allow` / `require` 規則と、変換後の本文フィルタ（`stripPatterns` / `stripLines` / `keepOnly` / `normalize`）を適用しない。ただし結果セットの上限制御 `maxPerHost` / `maxResults` は常に適用し、`filtered.disabled: true` と各除外件数を記録する。HTML 変換時の `stripSelectors`（既定の除去要素と §4.2）は `--no-filter` でも適用する（安全性のため無効化する手段は提供しない）。
+`--no-filter` 指定時は、結果の `deny` / `allow` / `require` 規則と、変換後の本文フィルタ（`stripPatterns` / `stripLines` / `keepOnly` / `normalize`）を適用しない。ただし結果セットの上限制御 `maxPerHost` / `maxResults` は**安全不変条件**であり、`--no-filter` でも常に適用し、`filtered.disabled: true` と各除外件数を記録する（`--no-filter` は利用者の自前規則のバイパス用であり、コンテキスト消費とサイトへの負荷を抑える安全方針はこれで解除されない。無効化する手段は提供しない）。HTML 変換時の `stripSelectors`（既定の除去要素と §4.2）は `--no-filter` でも適用する（安全性のため無効化する手段は提供しない）。

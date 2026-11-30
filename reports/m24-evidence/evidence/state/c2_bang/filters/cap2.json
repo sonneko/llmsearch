@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "cap2",
+  "description": "M24 cap filter set: deny host-c, maxPerHost=2, maxResults=3.",
+  "mode": "default",
+  "results": {
+    "deny": [
+      { "host": ["host-c.example"] }
+    ],
+    "allow": [],
+    "require": [],
+    "maxResults": 3,
+    "maxPerHost": 2,
+    "diversity": false
+  },
+  "content": {
+    "stripSelectors": [],
+    "stripPatterns": [],
+    "stripLines": [],
+    "keepOnly": [],
+    "normalize": {
+      "collapseBlankLines": true,
+      "trimLineEnds": true,
+      "ensureTrailingNewline": true,
+      "decodeEntities": true
+    },
+    "minSectionChars": 0,
+    "dropEmptySections": true,
+    "maxHeadingDepth": 4
+  }
+}

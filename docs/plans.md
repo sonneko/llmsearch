@@ -31,7 +31,8 @@
 | 監査指摘の実装修正 II（M20） | 完了（PR #67 マージ済み） | M18 の P1 Issue #57〜#60: エンジン定義・テンプレート／HTTP・ネットワーク・検索 URL／設定・プロファイル／文書・キャッシュ・コンテキスト | `REF:docs/plans.md#m20-audit-remediation-2` |
 | 監査指摘の実装修正 III（M21） | 完了（PR #68 マージ済み） | M18 の P2 Issue #55/#61/#63: 検索結果キャッシュと設定／クォータ管理／対話モード | `REF:docs/plans.md#m21-audit-remediation-3` |
 | 仕様・実装整合修正（M22） | 完了（PR #69 マージ済み） | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
-| 未対応 Issue の closeout とトップレベル文書の状態復元（M23） | 進行中 | open Issue 31 件の実行検証（closeout）・M21 退行で失われた M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリの復元・`M010`〜`M022` 欠落エントリの補記・行/アンカー整合の機械検査（rule-8）導入 | `REF:docs/plans.md#m23-closeout-docsync` |
+| 未対応 Issue の closeout とトップレベル文書の状態復元（M23） | 完了（PR #70 マージ済み、`a2b549b`） | open Issue 31 件の実行検証（closeout）・M21 退行で失われた M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリの復元・`M010`〜`M022` 欠落エントリの補記・行/アンカー整合の機械検査（rule-8）導入 | `REF:docs/plans.md#m23-closeout-docsync` |
+| M21 残件の判断クローズと M23 マージ後の文書同期（M24） | 進行中 | M21 質問パネル 3 件の検証と残余修正（#63-3 / #61-4 / #55-5）・`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として保持（仕様・設計・`--help`・README）・M23 マージ後の文書同期 | `REF:docs/plans.md#m24-m21-residuals` |
 <!-- SYNC:END project-status -->
 
 ---
@@ -381,4 +382,24 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
   1. `python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` がすべて通過する。
   2. closeout マトリクスが open Issue 31 件すべてを修正 PR・回帰テスト・スイープアサーションに対応付け、スイープが全件通過する。
   3. Issue のクローズは行わない（ユーザーの作業）。報告で一括クローズ可能なリストを引継ぐ。
-- 状態: 進行中。PR は develop 向け、自己マージしない。
+- 状態: 完了（PR #70 として `develop` にマージ済み、`a2b549b`、2026-11-30）。open Issue 31 件は closeout マトリクスに基づくユーザーのクローズ待ち。
+
+<a id="m24-m21-residuals"></a>
+### M24: M21 残件の判断クローズと M23 マージ後の文書同期
+
+- 前提: M23 マージ済み（`a2b549b`）。M21 の質問パネルで判断が保留だった 3 件（#63-3 / #61-4 / #55-5）の決着と、`--no-filter` でも `maxPerHost` / `maxResults` が適用される件の判断（指定: **保持**）を行う。
+- 仕様:
+  - `quotas.md` §4.4: `quota show` 行の文言をパネル決定 #61-4 通りに調整（テキストは残量列を出さない、`--json` のみ残量を含む）。
+  - `filters.md` §5.3: `--no-filter` 時の `maxPerHost` / `maxResults` 適用を**安全不変条件**として明記（判断: 保持。純粋 raw モードは採用しない）。
+  - `cli-interface.md` §1.3: グローバルオプションの `--no-filter` 行に結果数上限の維持を反映。
+- 設計: `filters.md` の `--no-filter` 節に安全不変条件を明示（仕様に整合）。
+- 実装:
+  - `src/ui/cli.rs`: `--no-filter` の help 文言に結果数上限・既定除去要素の維持を明示する。
+  - `README.md`: 「制限と注意」に `--no-filter` の注意を追加する。
+  - `plans.md` / `handoff.md` / `history.md`: M23 マージ後の同期（M23 → 完了 `a2b549b`）と判断 4 件の DECISION エントリ（D035〜D038）。
+- 検証: `REF:reports/m24-evidence/m24_verify.py`（`127.0.0.1` ループバックスタブ＋実バイナリ）でパネル 3 件と `--no-filter` の挙動を実行検証し、全ゲート（テスト・lint・文書）を通過させる。
+- 受け入れ:
+  1. パネル 3 件それぞれを実行検証し、M21（PR #68）で推奨案どおり実装済みかを判定する。不十分な箇所（#61-4 の仕様 §4.4 表文言）は修正する。
+  2. `--no-filter` でも `maxPerHost` / `maxResults` が適用されることを実行で確認し、`--help` と README に明示する。
+  3. `python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` がすべて通過する。
+- 状態: 進行中。PR は develop 向け（#55 / #61 / #63 を参照）、自己マージしない。

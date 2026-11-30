@@ -138,4 +138,4 @@
 
 状態: 実装完了（REF:src/usecases/search.rs）
 
-`--no-filter`（値なしの真偽フラグ）は `App::no_filter` として `apply_results` / `apply_content` の `disabled` 引数に渡す。結果側は利用者の `deny` / `allow` / `require` 規則を迂回するが、`maxPerHost` と `maxResults` は引き続き適用し、その除外数を `removed` / `reasons` に計上する。`FilterStats::disabled` は `true` になる。本文の後処理フィルタは無効になるが、`DEFAULT_STRIP` は `convert` 側の処理であり `disabled` の影響を受けないため、`--no-filter` でも既定の除去要素は常に適用される。
+`--no-filter`（値なしの真偽フラグ）は `App::no_filter` として `apply_results` / `apply_content` の `disabled` 引数に渡す。結果側は利用者の `deny` / `allow` / `require` 規則を迂回するが、`maxPerHost` と `maxResults` は**安全不変条件**（仕様 `filters.md` §5.3）として引き続き適用し、その除外数を `removed` / `reasons` に計上する（M24 で「保持」と決定。純粋 raw モードは採用しない）。`FilterStats::disabled` は `true` になる。本文の後処理フィルタは無効になるが、`DEFAULT_STRIP` は `convert` 側の処理であり `disabled` の影響を受けないため、`--no-filter` でも既定の除去要素は常に適用される。

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "open",
+  "description": "M24 open filter set (no rules, high caps).",
+  "mode": "default",
+  "results": {
+    "deny": [],
+    "allow": [],
+    "require": [],
+    "maxResults": 60,
+    "maxPerHost": 10,
+    "diversity": false
+  },
+  "content": {
+    "stripSelectors": [],
+    "stripPatterns": [],
+    "stripLines": [],
+    "keepOnly": [],
+    "normalize": {
+      "collapseBlankLines": true,
+      "trimLineEnds": true,
+      "ensureTrailingNewline": true,
+      "decodeEntities": true
+    },
+    "minSectionChars": 0,
+    "dropEmptySections": true,
+    "maxHeadingDepth": 4
+  }
+}

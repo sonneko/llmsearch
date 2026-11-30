@@ -137,7 +137,7 @@ session.fetches                 8 / 100
 
 | コマンド | 内容 |
 |---|---|
-| `quota show` | 全項目の上限・消費量・残量・リセット時刻を表示する |
+| `quota show` | 全項目の上限・消費量・リセット時刻を表示する（§4.3 の例の書式。残量は `--json` 出力のみに含む） |
 | `quota reset [--scope session\|day\|window\|total\|all]` | 指定した範囲の消費量を 0 にする。`--yes` を要求する。既定は `session`。上記以外の語は全消去にせず `E1004` を返し、hint に利用可能な `--scope` 指定を列挙する |
 | `quota check --kind search\|fetch\|read --amount <n>` | 消費可能かを判定する（消費はしない）。スクリプトの事前確認用 |
 
