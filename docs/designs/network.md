@@ -12,19 +12,33 @@
 
 状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
 
-`core::config::network::NetworkProfile` が仕様の全キーを持つ。`adapters::http::reqwest_client` は `NetworkProfile` から `reqwest::Client` を組み立てる関数 `build_client(&NetworkProfile, &Secrets) -> Result<Client>` を提供し、プロファイル以外の設定（環境変数等）を読まない。
+`core::config::network::NetworkProfile` が仕様の全キーを持つ。`adapters::http::ReqwestClient::build_client(&self, profile: &NetworkProfile) -> Result<reqwest::Client, AppError>` が `reqwest::ClientBuilder` を組み立てる（秘密値は `self.secrets` から取る）。プロキシの決定だけは `ports::system::proxy_url_for_scheme` / `in_no_proxy` を介して環境変数も参照する。
 
 ### 1.2 プロファイルの選択順
 
-状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
+状態: 実装完了（REF:src/adapters/config/mod.rs, REF:src/usecases/search.rs）
 
-`usecases::config::network::select(opts, settings, store) -> Result<NetworkProfile>`。エンジン定義が `network` を持つ場合は、そのプロファイルを用いる（設定の既定より優先）。`--verbose` では「どのプロファイルがどの経路で選ばれたか」を表示する。
+起動時の全体プロファイルは `src/adapters/config/mod.rs` の `resolve_network` が `--network` → `LLMSEARCH_NETWORK` → 設定 `network` → `default` の順に解決する。エンジン定義が固有の `network` を持つ場合は検索実行時に `src/usecases/search.rs` の `engine_profile` がそれを優先する（エンジン別プロファイルもディスク → 埋め込み既定 → アクティブプロファイルの順で解決し、`network` サブコマンドも埋め込み既定・`--state-dir` を踏襲する）。
 
 ### 1.3 プロファイルの探索
 
-状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
+状態: 実装完了（REF:src/adapters/config/mod.rs, REF:src/assets.rs）
 
-`adapters::config::layout::network_dirs(config_path) -> Vec<PathBuf>` が 4 経路を返す。同梱既定は `assets/network/*.json` を `include_str!` で埋め込み、`&'static str` として保持する（実行時にファイルシステム上のリポジトリを参照しない）。
+`src/adapters/config/mod.rs` の `resolve_resource_dir` が探索経路を走査し、同梱既定は `assets/network/*.json` を `src/assets.rs` の `include_str!` で埋め込み保持する（実行時にビルド元のリポジトリパスを参照しない）。
+
+`usecases::config::bundled_root(env) -> PathBuf` は同梱アセットの根を次の順で決める（M11）。
+
+1. `env.executable_dir()/assets` がディレクトリであればそこ（配布物を展開した配置）。
+2. 無ければ `env.current_dir()` から上方へたどり、`assets/config/settings.json` を含む最初の `assets/`。完全なアセットだけを拾うため、`config/settings.json` の実在を条件にする（無関係な `assets/` を影として拾わない）。
+3. どちらも無ければ空の `PathBuf` を返し、資源の解決は埋め込み既定へ落ちる。
+
+隣の `assets/` は常に上方探索より強いので、配布物の中に `assets/` があれば祖先ディレクトリを探しに行かない（影のリスクは「隣に `assets/` が無く、かつ祖先に完全な `assets/` がある」場合に限られる）。`bundled_root` の結果は `config show` の `engines.dir` にそのまま現れるため、どの `assets/` を使ったかは実行で確認できる。
+
+資源の解決（`adapters::config::resolve_network` / `resolve_filters` / `resolve_quota`）は、ディレクトリ探索で見つからなかった ID について `crate::assets::embedded_as::<T>(Resource::Network | Filters | Quota, id, ...)` へ落ちる。エンジン定義は `adapters::engine::loader::load_registry` が登録 0 件のときだけ `crate::assets::Resource::Engines::embedded()` を読む（ファイルが 1 件でも見つかればそれだけを使う＝利用者の定義を埋め込みで薄めない）。
+
+`config show` の `source` は、埋め込みで解決した資源について `embedded` と表示する（`Origin::Default` かつ `source == "embedded"`）。ディレクトリ探索で見つかった場合は従来どおり実パスを表示する。
+
+以前は候補 3（`env!("CARGO_MANIFEST_DIR")`）が最後の砦だった。ビルドした機械のソースパスがバイナリへ埋め込まれるため、CI のランナーでは偶然そのパスが存在して検査をすり抜け、配布物だけが壊れる状態を作っていた（M11 の原因）。埋め込み既定はこの経路を置き換える。
 
 ---
 
@@ -42,7 +56,7 @@
 
 状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
 
-`NetworkProfile::validate() -> Vec<Diagnostic>` が範囲を検査する。範囲はマクロ `check_range!(name, value, min, max)` で記述し、キー名と範囲を 1 か所にまとめる。
+`NetworkProfile::validate() -> Vec<Check>` が範囲を検査する。範囲はローカルクロージャ `range(name, value, min, max, out)` で記述し、キー名と範囲を 1 か所にまとめる。
 
 ---
 
@@ -50,10 +64,10 @@
 
 状態: 実装完了（REF:src/adapters/http.rs）
 
-再試行は `src/adapters/http.rs` の `retry_with(policy, clock, f)` を汎用関数として実装する。
+再試行は `src/adapters/http.rs` の `ReqwestClient::send_blocking` がループとして実装する（汎用の `retry_with` 関数は持たない）。`send_blocking_with_preflight` 経由の検索は各 transport 試行の直前に callback を呼び、クォータ超過なら追加送信を止める。
 
-- 判定: `should_retry(policy, outcome) -> bool`（`Outcome` は `Status(u16)` か `Err(io_kind)`）。
-- 待機: `backoff(policy, attempt) -> Duration`（`backoffMs * factor^(attempt-1)` を `maxBackoffMs` で頭打ちにし、`jitterMs` の範囲で疑似乱数を加える）。
+- 判定: `retryable(profile, err) -> bool` がエラーコードと `retry.onError` / `retry.onStatus` で決める（HTTP ステータス由来のエラー（`E4003` / `E2003`）はそのステータスが `onStatus` に含まれる場合のみ再試行し、`onError` の `timeout`（`E2002`）と `connect`（`E2001`）はそれぞれ別条件で判定する）。
+- 待機: `retry_wait(profile, last_error, attempt, jitter) -> u64` が `RetryPolicy::backoff(attempt, jitter)`（`backoffMs * factor^(attempt-1)` を `maxBackoffMs` で頭打ちにし、`jitterMs` の範囲で加算）を呼ぶ。
 - `Retry-After` は秒数と HTTP-date の両方を解釈する（`chrono` 使用）。解釈は `REF:src/core/retry.rs` の `parse_retry_after_ms(value, now)`（純粋関数）に閉じ、日付形式は `RFC 1123`（`%a, %d %b %Y %H:%M:%S GMT`）のみを受理する。解釈できない値は `None` とし、指数バックオフへ戻す。
 - 待機時間は `REF:src/adapters/http.rs` の `send_blocking` が決める。`respectRetryAfter` が真で解釈できた場合はその値をそのまま待ち（揺らぎは加えない）、`maxBackoffMs` を超える場合は再試行を打ち切って `E4003` を返す。値の受け渡しはエラー詳細の文字列解析ではなく `AppError::retry_after_ms`（`REF:src/core/errors.rs`）で行う。
 - `Retry-After` が付くのは `4xx` / `5xx` 応答だけなので、抽出結果 0 件の再送（`REF:src/adapters/engine/eval.rs`）には適用しない。
@@ -122,7 +136,7 @@
 
 状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
 
-`core::net::headers::compose(profile, engine, accept) -> HeaderMap` が 4 段の合成を 1 か所で行い、禁止ヘッダの検査（`E1004`）もここで行う。`reqwest::Client::builder().default_headers()` にはプロファイル分のみを設定し、エンジン固有ヘッダはリクエスト単位で付す（クライアントの再利用で混線しないようにするため）。
+禁止ヘッダの検査は `NetworkProfile::validate()`（`REF:src/core/config/network.rs`）で行い、ヘッダ合成は `ReqwestClient`（`REF:src/adapters/http.rs`）がプロファイル共通ヘッダとリクエスト単位ヘッダを重ねる。`search.language` の `Accept-Language` 補完はエンジン定義の段で行う（`REF:docs/designs/engine-definitions.md` §3.2）ため、プロファイルは `Accept-Language` を設定しない。`NetworkProfile.accept_language` フィールドと `adapters/http.rs` の `Accept-Language` 上書き分岐は M10 で削除した。旧プロファイルに `acceptLanguage` が残っている場合は未知キーとして `W1002` を出す。`reqwest::Client::builder().default_headers()` にはプロファイル分のみを設定し、エンジン固有ヘッダはリクエスト単位で付す（クライアントの再利用で混線しないようにするため）。
 
 `3xx` の扱いは `REF:src/adapters/http.rs` の `send_once` で `status` を見て分岐する（`reqwest` の `Policy::none()` は `manual` と `never` で同じ動きになるため、分岐は自前で行う）。
 
@@ -140,24 +154,24 @@ HTML 中継ページの追従（`<meta http-equiv="refresh">` と JS の locatio
 
 ### 8.1 文字符号化
 
-状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
+状態: 実装完了（REF:src/adapters/extract/mod.rs, REF:src/ports/fetch.rs）
 
-`adapters::http::decode::decode_body(bytes, content_type, profile_charset, html_meta_charset) -> (String, Option<Diagnostic>)` が `encoding_rs` で復号する。順序は仕様のとおり。`U+FFFD` の出現を数え、1 件以上なら警告を返す。
+`src/adapters/extract/mod.rs` の `decode_body` と `src/ports/fetch.rs` の `detect_charset` が `encoding_rs` で復号する。順序は仕様のとおり。`U+FFFD` の出現を検出し、1 件以上なら `W3003` を返す。
 
 ### 8.2 サイズ超過
 
 状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
 
-`bytes_stream()` を読みながら累積し、`maxBytes` を超えた時点で `W3003` を記録して打ち切る。打ち切った本文でも変換を試みる。
+`reqwest` のレスポンスの `chunk()` を読みながら `Vec<u8>` へ累積し、`body.len() + chunk.len() > maxBytes` になった時点で `maxBytes` に達する分だけ取り込んで打ち切る（`src/adapters/http.rs`）。打ち切った場合は `HttpResponse.truncated` を立て、`adapters::extract` が変換時に `W3003`（`truncated at the response size limit`）を記録する（打ち切った本文でも変換を試みる）。
 
 ### 8.3 ステータスの扱い
 
-状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
+状態: 実装完了（REF:src/adapters/http.rs）
 
-`adapters::http::status::classify(status, context) -> StatusClass` が仕様の表に従って分類し、`usecases` 側が `AppError` へ写像する。`401/403` をエンジンの `errorWhen` より優先するため、`classify` は抽出より前に呼ぶ。
+`src/adapters/http.rs` の `send_once` が抽出より前に HTTP ステータスを分類して `AppError` へ写像する（`401` / `403` / `429` は `E4003`（仕様 network.md §8.3）、`408` は `E2002`、その他の `4xx` / `5xx` は `E2003`）。
 
 ### 8.4 ログと秘匿情報
 
 状態: 実装完了（REF:src/core/config/network.rs, REF:src/adapters/http.rs）
 
-`redact::url_with_secrets(url, secret_values)` が `value_env` 由来の値を `***` に置換する。`SecretString` の保持する値と照合して置換するため、置換漏れが起きにくい。`Authorization` はヘッダ名で一律に伏字化する。
+`src/core/url.rs` の `redact(url, secrets)` が、秘匿パラメータ名（`token` 等）と `value_env` 由来の値（`core::secret::redaction_list`）を `***` に置換する。値はクエリ・パス・断片を問わず文字列一致で照合する。ヘッダは `core::secret::redact_headers` が `Authorization` などの名前で一律に伏字化する。

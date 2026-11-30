@@ -1,0 +1,3 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+using session 20261129-070920-1160
+warning: W2001 waited 89 ms before sending to 127.0.0.1 (rate limit)

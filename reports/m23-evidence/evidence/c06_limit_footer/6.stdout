@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"","at":"2026-11-29T09:44:51Z","code":"E1004","message":"invalid configuration value","hint":"choose a value from 1 to 30 for `--limit`","details":"--limit = 0 (allowed range 1..=30)","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}]}

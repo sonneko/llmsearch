@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"","at":"2026-11-29T09:44:53Z","code":"E1003","message":"cannot load or resolve configuration resource","hint":"check `config path`, or run `config init`","details":"/home/user/llmsearch/reports/m23-evidence/evidence/state/c15_config_agent_broken/network/stub.json: line 1 column 2: expected ident at line 1 column 2","warnings":[]}

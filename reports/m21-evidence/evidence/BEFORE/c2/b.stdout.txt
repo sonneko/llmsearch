@@ -1,0 +1,1 @@
+Allowed: fetches request (amount 1); session.fetches 0/100 (remaining 100); day.fetches 0/1000 (remaining 1000); policy warn50.

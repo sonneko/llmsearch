@@ -1,0 +1,4 @@
+GET /docsecret?token=SECRETTOK123
+GET /doc/1
+GET /docsecret?token=SECRETTOK123
+GET /doc/1

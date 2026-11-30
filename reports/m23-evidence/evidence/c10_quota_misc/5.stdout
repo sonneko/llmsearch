@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"20261129-094452-1047","at":"2026-11-29T09:44:52Z","code":"E1002","message":"unknown argument or subcommand","hint":"choose one: `--kind search`, `--kind fetch`, or `--kind read`","details":"--kind must be search, fetch, or read (got bogus)","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}]}

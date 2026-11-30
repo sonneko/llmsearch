@@ -33,7 +33,7 @@ impl ReqwestClient {
             .worker_threads(2)
             .enable_all()
             .build()
-            .expect("tokio ランタイムの生成に失敗");
+            .expect("failed to build the tokio runtime");
         Self {
             clock,
             env: std::sync::Arc::new(SystemEnv::new()),
@@ -101,9 +101,9 @@ impl ReqwestClient {
         } else if profile.http_version == "2" {
             builder = builder.http2_prior_knowledge();
         }
-        builder
-            .build()
-            .map_err(|e| AppError::with_detail(ErrorCode::E2001, format!("クライアント生成: {e}")))
+        builder.build().map_err(|e| {
+            AppError::with_detail(ErrorCode::E2001, format!("client construction: {e}"))
+        })
     }
 
     /// `tls.caFile` とシステムルートストアを合わせた追加のルート証明書。
@@ -124,7 +124,7 @@ impl ReqwestClient {
             && !roots.sources.is_empty()
         {
             reporter.verbose(&format!(
-                "TLS ルート証明書を追加した: {}（{} 件）",
+                "added TLS root certificates: {} ({} items)",
                 roots.sources.join("; "),
                 roots.len()
             ));
@@ -155,7 +155,7 @@ impl ReqwestClient {
                 if let Some(reporter) = &self.reporter {
                     reporter.warn(&Diagnostic::new(
                         WarningCode::W2001,
-                        format!("{host} への送信を {remaining} ms 待機した（レート制限）"),
+                        format!("waited {remaining} ms before sending to {host} (rate limit)"),
                     ));
                 }
                 self.clock.sleep(Duration::from_millis(remaining));
@@ -185,9 +185,6 @@ impl ReqwestClient {
         }
         for (k, v) in &profile.headers {
             builder = builder.header(k, v);
-        }
-        if let Some(lang) = &profile.accept_language {
-            builder = builder.header("Accept-Language", lang);
         }
         if let Some(body) = &request.body {
             builder = builder.body(body.clone());
@@ -231,7 +228,7 @@ impl ReqwestClient {
                     // `Location` が解決できない 3xx は追えないのでエラーにする。
                     return Err(AppError::with_detail(
                         ErrorCode::E2004,
-                        format!("HTTP {status}（Location を解決できない）"),
+                        format!("HTTP {status} (cannot resolve Location)"),
                     )
                     .status(status));
                 }
@@ -240,7 +237,9 @@ impl ReqwestClient {
                     let max = profile.max_redirects;
                     return Err(AppError::with_detail(
                         ErrorCode::E2004,
-                        format!("HTTP {status}（{max} 回まで追従する設定で追いきれない）"),
+                        format!(
+                            "HTTP {status} (cannot follow within the configured limit of {max})"
+                        ),
                     )
                     .status(status));
                 }
@@ -248,7 +247,7 @@ impl ReqwestClient {
         }
 
         if status >= 400 {
-            return Err(http_status_error(status, &headers, now));
+            return Err(http_status_error(status, &headers, now, &request.secrets));
         }
 
         // サイズ上限を意識して読み込む
@@ -268,9 +267,13 @@ impl ReqwestClient {
                 }
                 Ok(None) => break,
                 Err(e) => {
+                    let detail = crate::core::secret::redact_display_text(
+                        &e.without_url().to_string(),
+                        &request.secrets,
+                    );
                     return Err(AppError::with_detail(
                         ErrorCode::E2002,
-                        format!("本文の読み込みに失敗: {}", e.without_url()),
+                        format!("failed to read the body: {detail}"),
                     ));
                 }
             }
@@ -299,7 +302,7 @@ fn resolve_proxy(
     let invalid = || {
         AppError::with_detail(
             ErrorCode::E1004,
-            "proxy.url は有効な HTTP(S) プロキシ URL が必要",
+            "proxy.url must be a valid HTTP(S) proxy URL",
         )
     };
     let mut url = Url::parse(&raw).map_err(|_| invalid())?;
@@ -310,7 +313,10 @@ fn resolve_proxy(
         && detail.auth.is_some()
     {
         let password = proxy_password(profile, env).ok_or_else(|| {
-            AppError::with_detail(ErrorCode::E1004, "proxy.auth.value_env の環境変数が未設定")
+            AppError::with_detail(
+                ErrorCode::E1004,
+                "the environment variable named by proxy.auth.value_env is not set",
+            )
         })?;
         url.set_password(Some(&password)).map_err(|_| invalid())?;
     }
@@ -336,15 +342,15 @@ fn map_reqwest_error(err: reqwest::Error, request: &HttpRequest) -> AppError {
     let err = err.without_url();
     let host = request.url.host_str().unwrap_or("(unknown)");
     // 送信エラーの文字列には URL や認証値が混ざることがあるため伏字化してから使う。
-    let text = crate::core::secret::redact_text(&err.to_string(), &request.secrets);
+    let text = crate::core::secret::redact_display_text(&err.to_string(), &request.secrets);
     if err.is_timeout() {
         return AppError::with_detail(ErrorCode::E2002, format!("{host}: {text}"));
     }
     if err.is_connect() {
         // TLS を含む接続失敗は、原因の切り分けに CA の確認が要る旨を必ず添える。
         return AppError::with_detail(ErrorCode::E2001, format!("{host}: {text}")).hint(
-            "接続先・プロキシの設定を確認する。TLS の検証が原因なら `tls.caFile` か \
-             システムの CA ストア（`SSL_CERT_FILE`）を確認する",
+            "check the host and proxy settings; if TLS verification is the cause, check `tls.caFile` \
+             or the system CA store (`SSL_CERT_FILE`)",
         );
     }
     if err.is_redirect() {
@@ -353,7 +359,7 @@ fn map_reqwest_error(err: reqwest::Error, request: &HttpRequest) -> AppError {
     let lower = text.to_lowercase();
     if lower.contains("certificate") || lower.contains("tls") {
         return AppError::with_detail(ErrorCode::E2008, host.to_string())
-            .hint("`tls.caFile` に CA 証明書（PEM）を指定するか、システムの CA ストアを確認する");
+            .hint("point `tls.caFile` at a CA certificate (PEM), or check the system CA store");
     }
     AppError::with_detail(ErrorCode::E2001, format!("{host}: {text}"))
 }
@@ -371,16 +377,22 @@ fn http_status_error(
     status: u16,
     headers: &[(String, String)],
     now: chrono::DateTime<chrono::Utc>,
+    secrets: &[String],
 ) -> AppError {
     let retry_after = retry_after_header(headers);
     let detail = match retry_after {
-        Some(v) => format!("HTTP {status}（Retry-After: {v}）"),
+        Some(v) => {
+            let shown = crate::core::secret::redact_header_params(v, secrets);
+            format!("HTTP {status} (Retry-After: {shown})")
+        }
         None => format!("HTTP {status}"),
     };
     let wait_ms = retry_after.and_then(|v| crate::core::retry::parse_retry_after_ms(v, now));
     let with_meta = |err: AppError| err.retry_after_ms(wait_ms).status(status);
     match status {
-        429 | 403 => with_meta(AppError::with_detail(ErrorCode::E4003, detail)),
+        // `401` / `403` は `E4003`（制限・認証）。`429` は再試行対象で最終失敗時も `E4003`。
+        // 仕様 network.md §8.3。
+        401 | 403 | 429 => with_meta(AppError::with_detail(ErrorCode::E4003, detail)),
         408 => with_meta(AppError::with_detail(ErrorCode::E2002, detail)),
         _ => with_meta(AppError::with_detail(ErrorCode::E2003, detail)),
     }
@@ -390,10 +402,10 @@ fn http_status_error(
 fn redirect_error(status: u16) -> AppError {
     AppError::with_detail(
         ErrorCode::E2003,
-        format!("HTTP {status}（リダイレクトを許可しない: redirectPolicy=never）"),
+        format!("HTTP {status} (redirects are not allowed: redirectPolicy=never)"),
     )
     .status(status)
-    .hint("`network.redirectPolicy` を `follow` にするか、最終 URL を直接指定する")
+    .hint("set `network.redirectPolicy` to `follow`, or use the final URL directly")
 }
 
 impl HttpClient for ReqwestClient {
@@ -402,8 +414,20 @@ impl HttpClient for ReqwestClient {
         profile: &NetworkProfile,
         request: &HttpRequest,
     ) -> Result<HttpResponse, AppError> {
+        self.send_blocking_with_preflight(profile, request, &mut || Ok(()))
+    }
+
+    fn send_blocking_with_preflight(
+        &self,
+        profile: &NetworkProfile,
+        request: &HttpRequest,
+        preflight: &mut dyn FnMut() -> Result<(), AppError>,
+    ) -> Result<HttpResponse, AppError> {
         crate::core::url::validate_scheme(&request.url)?;
         let host = request.url.host_str().unwrap_or_default().to_string();
+        let mut enriched_request = request.clone();
+        crate::core::secret::collect_network_secrets(profile, &mut enriched_request.secrets);
+        let request = &enriched_request;
 
         // リダイレクト先にも同じプロキシ選択・除外規則を適用する。
         let client = self.build_client(profile)?;
@@ -418,6 +442,8 @@ impl HttpClient for ReqwestClient {
                     self.clock.sleep(Duration::from_millis(wait));
                 }
             }
+            // Quota/other caller checks run for every transport attempt, including retries.
+            preflight()?;
             self.wait_interval(profile, &host);
 
             let now = self.clock.now_utc();
@@ -451,7 +477,7 @@ impl HttpClient for ReqwestClient {
 
     fn describe(&self, profile: &NetworkProfile) -> String {
         format!(
-            "{}: timeout {}ms / max {} bytes / {} 並列 / 間隔 {}ms",
+            "{}: timeout {}ms / max {} bytes / {} concurrent / interval {}ms",
             profile.id,
             profile.timeout_total_ms,
             profile.max_bytes,
@@ -466,15 +492,26 @@ fn retryable(profile: &NetworkProfile, err: &AppError) -> bool {
         return false;
     }
     match err.code {
-        ErrorCode::E2001 | ErrorCode::E2002 => profile
+        // タイムアウト（E2002）：`onError` に "timeout" が含まれる場合のみ再試行。
+        ErrorCode::E2002 => profile
             .retry
             .on_error
             .iter()
-            .any(|e| matches!(e.as_str(), "timeout" | "connect")),
-        ErrorCode::E4003 => true,
-        ErrorCode::E2003 => {
-            // 状態番号は詳細文の解析ではなくエラーが持つ値を使う
-            // （詳細文には `Retry-After` などが混ざり解析できないため）。
+            .any(|e| e.as_str() == "timeout"),
+        // 接続失敗（E2001）：`onError` に "connect" が含まれる場合のみ再試行。
+        // （従来は timeout / connect を論理和で判定し、片方だけでも両方が
+        // 再試行されていた。）
+        ErrorCode::E2001 => profile
+            .retry
+            .on_error
+            .iter()
+            .any(|e| e.as_str() == "connect"),
+        // HTTP ステータス由来（401/403/429 -> E4003、4xx/5xx -> E2003）：
+        // そのステータスが `onStatus` に含まれる場合のみ再試行する。
+        // （従来は E4003 を無条件に再試行し、`onStatus` に無い 401/403 も
+        // 再試行されていた。）状態番号は詳細文の解析ではなくエラーが持つ値を使う
+        // （詳細文には `Retry-After` などが混ざり解析できないため）。
+        ErrorCode::E4003 | ErrorCode::E2003 => {
             let status = err.status.unwrap_or(0);
             profile.retry.on_status.contains(&status)
         }
@@ -505,9 +542,9 @@ fn too_long_wait_error(err: &AppError) -> AppError {
     let wait = err.retry_after_ms.unwrap_or_default();
     AppError::with_detail(
         ErrorCode::E4003,
-        format!("再試行に {wait} ms の待機が必要なため打ち切った"),
+        format!("gave up because the retry would need to wait {wait} ms"),
     )
-    .hint("`network.retry.maxBackoffMs` を広げるか、時間を置いて再実行する")
+    .hint("raise `network.retry.maxBackoffMs`, or try again later")
     .warnings(err.warnings.clone())
 }
 
@@ -517,7 +554,7 @@ pub fn profile_warnings(profile: &NetworkProfile) -> Vec<Diagnostic> {
     if !profile.tls.verify {
         out.push(Diagnostic::new(
             WarningCode::W1005,
-            format!("network '{}' は TLS 検証を無効にしている", profile.id),
+            format!("network '{}' has TLS verification disabled", profile.id),
         ));
     }
     if let Some(crate::core::config::network::ProxySpec::Detailed(d)) = &profile.proxy
@@ -529,7 +566,7 @@ pub fn profile_warnings(profile: &NetworkProfile) -> Vec<Diagnostic> {
         out.push(Diagnostic::new(
             WarningCode::W1004,
             format!(
-                "network '{}' のプロキシ認証に値を直接記述している",
+                "network '{}' stores the proxy credentials as a literal value",
                 profile.id
             ),
         ));
@@ -554,16 +591,16 @@ mod tests {
     #[test]
     fn status_errors_map_to_codes() {
         let now = fixed_now();
-        assert_eq!(http_status_error(429, &[], now).code, ErrorCode::E4003);
-        assert_eq!(http_status_error(500, &[], now).code, ErrorCode::E2003);
-        assert_eq!(http_status_error(408, &[], now).code, ErrorCode::E2002);
+        assert_eq!(http_status_error(429, &[], now, &[]).code, ErrorCode::E4003);
+        assert_eq!(http_status_error(500, &[], now, &[]).code, ErrorCode::E2003);
+        assert_eq!(http_status_error(408, &[], now, &[]).code, ErrorCode::E2002);
     }
 
     #[test]
     fn status_errors_carry_retry_after() {
         let now = fixed_now();
         let headers = vec![("retry-after".to_string(), "120".to_string())];
-        let err = http_status_error(429, &headers, now);
+        let err = http_status_error(429, &headers, now, &[]);
         assert_eq!(err.retry_after_ms, Some(120_000));
     }
 
@@ -571,7 +608,7 @@ mod tests {
     fn unparsable_retry_after_is_ignored() {
         let now = fixed_now();
         let headers = vec![("retry-after".to_string(), "soon".to_string())];
-        let err = http_status_error(503, &headers, now);
+        let err = http_status_error(503, &headers, now, &[]);
         assert_eq!(err.retry_after_ms, None);
     }
 
@@ -607,12 +644,12 @@ mod tests {
         // 詳細文に `Retry-After` が混ざっても状態番号で判定する
         assert!(retryable(
             &NetworkProfile::default(),
-            &AppError::with_detail(ErrorCode::E2003, "HTTP 503（Retry-After: 1）").status(503)
+            &AppError::with_detail(ErrorCode::E2003, "HTTP 503 (Retry-After: 1)").status(503)
         ));
         // 状態番号が無い場合は再試行しない（解析に頼らない）
         assert!(!retryable(
             &NetworkProfile::default(),
-            &AppError::with_detail(ErrorCode::E2003, "HTTP 503（Retry-After: 1）")
+            &AppError::with_detail(ErrorCode::E2003, "HTTP 503 (Retry-After: 1)")
         ));
     }
 }

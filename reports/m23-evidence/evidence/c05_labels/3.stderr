@@ -1,0 +1,5 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+using session 20261129-094451-1422
+warning: W3001 main content detection failed; the whole body was converted
+warning: W3002 the body is shorter than 200 characters; the page may need JavaScript
+warning: W2001 waited 48 ms before sending to 127.0.0.1 (rate limit)

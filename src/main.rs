@@ -17,11 +17,10 @@ fn main() {
     let cli = Cli::parse();
     let deps = config_uc::default_deps();
     let tty = deps.1.is_stdout_tty();
-    let color = !cli.global.no_color && (cli.global.color || tty);
+    let color = !cli.global.no_color && !cli.global.json && (cli.global.color || tty);
     let renderer = std::sync::Arc::new(Renderer::new(
         cli.global.json,
         color,
-        llmsearch::core::errors::Locale::Ja,
         cli.global.quiet,
         deps.1.terminal_width(),
         std::sync::Arc::clone(&deps.0),
@@ -30,13 +29,15 @@ fn main() {
         std::sync::Arc::clone(&renderer),
         cli.global.verbose,
     ));
-    // 色付けを要求されたが端末でない場合は、装飾を無効化した旨を 1 度だけ知らせる
-    if cli.global.color && !cli.global.no_color && !tty && !cli.global.json && !cli.global.quiet {
-        use llmsearch::ports::Reporter as _;
-        reporter.warn(&llmsearch::core::errors::Diagnostic::new(
+    // JSON Lines に ANSI 装飾を混ぜず、CLI 要求との不一致を通知する。
+    // `--quiet` は stderr の警告と、この独立した W1001 イベントを抑制する。
+    if cli.global.color && cli.global.json && !cli.global.quiet {
+        let warning = llmsearch::core::errors::Diagnostic::new(
             llmsearch::core::errors::WarningCode::W1001,
-            "標準出力が端末ではないため装飾を無効化した",
-        ));
+            "--color is ignored with --json to preserve machine-readable output",
+        );
+        renderer.warn_independent(&warning);
+        renderer.warning_event(&[warning]);
     }
 
     let mut overrides = match config_uc::env_overrides(deps.1.as_ref()) {
@@ -61,6 +62,7 @@ fn main() {
         filters: cli.global.filters.clone(),
         quota: cli.global.quota.clone(),
         engine: cli.global.engine.clone(),
+        language: cli.global.language.clone(),
         no_filter: cli.global.no_filter,
         no_cache: cli.global.no_cache,
         refresh: cli.global.refresh,
@@ -70,7 +72,7 @@ fn main() {
         overrides,
     };
 
-    let (app, resolved) = match config_uc::build(
+    let (mut app, resolved) = match config_uc::build(
         &bootstrap,
         std::sync::Arc::clone(&deps.0),
         std::sync::Arc::clone(&deps.1),
@@ -84,7 +86,7 @@ fn main() {
         }
     };
 
-    renderer.set_locale(app.locale());
+    renderer.set_secrets(app.redaction_list());
 
     if app.verbose {
         for check in &resolved.checks {
@@ -96,25 +98,23 @@ fn main() {
     for warning in &resolved.warnings {
         renderer.warn(warning);
     }
-    if let Some(id) = cli.global.session.clone() {
+    if let Some(id) = cli.global.session.as_deref() {
         renderer.set_session(id);
+        if let Err(err) = app.select_session(id) {
+            renderer.error(&err);
+            std::process::exit(err.exit_code());
+        }
     }
 
     let code = match &cli.command {
-        Some(command) => {
-            let mut app = app;
-            if let Some(id) = &cli.global.session {
-                app.set_session(id);
+        Some(command) => match commands::run(&mut app, &renderer, &resolved, command) {
+            Ok(code) => code,
+            Err(err) => {
+                renderer.set_session(app.current_session_id());
+                renderer.error(&err);
+                err.exit_code()
             }
-            match commands::run(&mut app, &renderer, &resolved, command) {
-                Ok(code) => code,
-                Err(err) => {
-                    renderer.set_session(app.current_session_id());
-                    renderer.error(&err);
-                    err.exit_code()
-                }
-            }
-        }
+        },
         None => run_interactive(app, renderer, cli.global.session.clone()),
     };
     std::process::exit(code);
@@ -128,7 +128,7 @@ fn run_interactive(
     if !app.env.is_stdin_tty() {
         let err = AppError::with_detail(
             ErrorCode::E1001,
-            "標準入力が端末ではない（サブコマンドを使ってください: llmsearch search \"...\")"
+            "stdin is not a terminal (use a subcommand such as: llmsearch search \"...\")"
                 .to_string(),
         );
         renderer.error(&err);

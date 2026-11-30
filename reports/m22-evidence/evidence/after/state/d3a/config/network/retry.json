@@ -1,0 +1,47 @@
+{
+ "schemaVersion": 2,
+ "id": "retry",
+ "description": "Probe profile: retries enabled (doctor must NOT follow them).",
+ "timeoutConnectMs": 3000,
+ "timeoutTotalMs": 30000,
+ "maxBytes": 1048576,
+ "maxRedirects": 5,
+ "redirectPolicy": "follow",
+ "userAgent": "llmsearch-m21-evidence",
+ "headers": {
+  "Accept": "application/json,text/html"
+ },
+ "compression": [
+  "gzip"
+ ],
+ "httpVersion": "auto",
+ "minIntervalMs": 100,
+ "maxConcurrency": 1,
+ "retry": {
+  "enabled": true,
+  "maxAttempts": 3,
+  "backoffMs": 100,
+  "backoffFactor": 2.0,
+  "maxBackoffMs": 1000,
+  "jitterMs": 0,
+  "onStatus": [
+   503
+  ],
+  "onError": [
+   "timeout",
+   "connect"
+  ],
+  "respectRetryAfter": true
+ },
+ "tls": {
+  "verify": true,
+  "caFile": ""
+ },
+ "robots": {
+  "respect": false,
+  "ttlMinutes": 60,
+  "userAgentToken": "llmsearch",
+  "onError": "allow",
+  "maxBytes": 524288
+ }
+}

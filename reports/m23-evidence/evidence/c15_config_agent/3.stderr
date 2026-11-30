@@ -1,0 +1,3 @@
+error: E1003 cannot load or resolve configuration resource
+  detail: /home/user/llmsearch/reports/m23-evidence/evidence/state/c15_config_agent_broken/network/stub.json: line 1 column 2: expected ident at line 1 column 2
+  hint: check `config path`, or run `config init`

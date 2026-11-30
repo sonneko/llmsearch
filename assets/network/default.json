@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
   "id": "default",
-  "description": "一般的な公開サイト向けの既定プロファイル。",
+  "description": "Default profile for general public sites.",
   "timeoutConnectMs": 5000,
   "timeoutTotalMs": 20000,
   "maxBytes": 5242880,
   "maxRedirects": 5,
   "redirectPolicy": "follow",
-  "userAgent": "llmsearch/0.1.2 (+https://github.com/sonneko/llmsearch)",
+  "userAgent": "llmsearch/0.1.3 (+https://github.com/sonneko/llmsearch)",
   "headers": {
     "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8"
   },
@@ -36,6 +36,5 @@
     "userAgentToken": "llmsearch",
     "onError": "allow",
     "maxBytes": 524288
-  },
-  "acceptLanguage": "ja,en;q=0.8"
+  }
 }

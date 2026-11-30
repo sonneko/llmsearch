@@ -1,0 +1,3 @@
+{"warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}],"v":1,"event":"warnings","session":"","at":"2026-11-29T09:44:52Z"}
+{"entries":[{"id":"H2","at":"2026-11-29T09:44:52Z","type":"search","engine":"stub","summary":"hist b  7 results (0 filtered out)","payload":{"query":"hist b","page":1,"results":7,"filtered":0,"engine":"stub"}},{"id":"H1","at":"2026-11-29T09:44:51Z","type":"search","engine":"stub","summary":"hist a  7 results (0 filtered out)","payload":{"query":"hist a","page":1,"results":7,"filtered":0,"engine":"stub"}}],"total":2,"v":1,"event":"history","session":"","at":"2026-11-29T09:44:52Z"}
+{"command":"history","summary":"2 entries","v":1,"event":"done","session":"","at":"2026-11-29T09:44:52Z"}

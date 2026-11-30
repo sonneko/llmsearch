@@ -43,7 +43,8 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
             std::sync::Arc::clone(&app.http),
             std::sync::Arc::clone(&app.clock),
             std::sync::Arc::clone(&app.reporter),
-        ),
+        )
+        .with_secrets(app.redaction_list()),
     ));
 
     let id_hint = app.ensure_session()?;
@@ -55,7 +56,10 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
         refresh: app.refresh,
         // `cache.enabled=false`（環境変数 `LLMSEARCH_NO_CACHE=1`）も「読み書きしない」
         no_cache: app.no_cache || !app.settings.cache.enabled,
-        extract_mode: crate::core::convert::ExtractMode::Density,
+        // 抽出方式は設定 `document.extractMode`（コマンドの `--extract-mode`
+        // が指定されていればその値が先に反映されている）。仕様
+        // document-fetching.md §2.1（Issue #55: 従来は Density にハードコード）。
+        extract_mode: app.settings.document.extract_mode,
         ttl_hours: app.settings.cache.ttl_hours,
         profile: app.network.clone(),
         max_chars: None,
@@ -71,8 +75,7 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
     {
         app.reporter.warn(&Diagnostic::new(
             WarningCode::W5002,
-            "状態ディレクトリの容量が上限を超えている（古いキャッシュを削除してください）"
-                .to_string(),
+            "the state directory exceeds its size limit (delete old cache entries)".to_string(),
         ));
     }
 
@@ -107,21 +110,30 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
     session.touch(app.clock.now_utc());
     app.sessions.save(&session)?;
 
-    // 履歴
+    // 履歴へ書く URL も、検索・表示 URL と同じ規則で伏せる。
+    let redactions = app.redaction_list();
     let entry = crate::core::history::HistoryEntry::new(
         app.history.next_id().unwrap_or_else(|_| "H?".to_string()),
         app.clock.now_utc(),
         id_hint,
         crate::core::history::EventType::Fetch,
         serde_json::json!({
-            "url": crate::core::url::redact(url, &[]),
+            // 仕様 history.md §1.1 と一致させるフィールド群（url/finalUrl/status/
+            // bytes/durationMs/extractor）。document/chars/cached/robotsSkipped は
+            // 実運用で有用な追加情報として併記する。
+            "url": crate::core::url::redact(url, &redactions),
+            "finalUrl": crate::core::url::redact_url_str(&fetched.meta.final_url, &redactions),
+            "status": fetched.meta.status,
+            "bytes": fetched.meta.bytes,
+            "durationMs": fetched.meta.duration_ms,
+            "extractor": fetched.meta.extractor,
             "document": format!("D{id}"),
             "chars": chars,
             "cached": fetched.cached,
             "robotsSkipped": !app.network.robots.respect,
         }),
     );
-    let _ = app.history.append(&entry);
+    let _ = app.append_history(&entry);
 
     let warnings: Vec<Diagnostic> = fetched.warnings.clone();
     Ok(Fetched {
@@ -133,11 +145,19 @@ pub fn fetch(app: &mut App, url: &url::Url) -> Result<Fetched, AppError> {
 }
 
 /// セッション内の文書を読み込む（キャッシュ失効時は再取得）。
+///
+/// キャッシュを再利用するには、`--refresh`・`--no-cache`・`cache.enabled=false`
+/// がいずれも無効で、かつエントリが TTL（`expires_at`）の有効期限内であること
+/// （仕様 configuration.md §5.1/§5.3、document-fetching.md §5）。従来は読込側が
+/// これらをすべて無視し、古くなったキャッシュ本文を返却していた。
 pub fn load(app: &mut App, document: &DocumentRef) -> Result<LoadedDocument, AppError> {
     let url = crate::core::url::parse(&document.url)?;
     let cached = app.documents.get(&url)?;
-    if let Some((_, markdown)) = cached
+    if let Some((meta, markdown)) = cached
         && !app.refresh
+        && !app.no_cache
+        && app.settings.cache.enabled
+        && cache_entry_valid(app.settings.cache.ttl_hours, app.clock.now_utc(), &meta)
     {
         return Ok(LoadedDocument {
             document: document.clone(),
@@ -145,14 +165,34 @@ pub fn load(app: &mut App, document: &DocumentRef) -> Result<LoadedDocument, App
             refetched: false,
         });
     }
-    // 保存されない場合（`--no-cache` と `robots.respect = false`）でも、
-    // いま取った本文をそのまま使う（取り直さない）。
     let fetched = fetch(app, &url)?;
     Ok(LoadedDocument {
         document: fetched.document,
         markdown: fetched.markdown,
         refetched: true,
     })
+}
+
+/// キャッシュエントリが再利用可能か（TTL・キャッシュ可能性・設定 `ttl_hours` を検査する）。
+///
+/// 純関数として `ttl_hours` と `now` を受け取り、単体検証できるようにする
+/// （問題 #60-1: 読込側が `expires_at`・`--no-cache`・`cache.enabled=false` を
+/// 無視していた。呼び出し側は `!no_cache` と `cache.enabled` を併せて検査する）。
+fn cache_entry_valid(
+    ttl_hours: u64,
+    now: chrono::DateTime<chrono::Utc>,
+    meta: &crate::core::model::DocumentMeta,
+) -> bool {
+    if !meta.cacheable {
+        return false;
+    }
+    if ttl_hours == 0 {
+        return false;
+    }
+    let Ok(expires) = chrono::DateTime::parse_from_rfc3339(&meta.expires_at) else {
+        return false;
+    };
+    now <= expires.with_timezone(&chrono::Utc)
 }
 
 /// アウトライン（見出し一覧）。
@@ -177,7 +217,7 @@ pub fn outline(app: &mut App, document: &DocumentRef, depth: u8) -> Result<Outli
         app.reporter.warn(&Diagnostic::new(
             WarningCode::W3004,
             format!(
-                "D{} を再取得したところ見出し数が {} から {} に変化した",
+                "refetching D{} changed the number of headings from {} to {}",
                 loaded.document.id,
                 loaded.document.headings,
                 headings.len()
@@ -204,7 +244,7 @@ pub fn outline(app: &mut App, document: &DocumentRef, depth: u8) -> Result<Outli
             "hidden": hidden,
         }),
     );
-    let _ = app.history.append(&entry);
+    let _ = app.append_history(&entry);
     Ok(OutlineView {
         document: loaded.document,
         headings,
@@ -263,7 +303,7 @@ pub fn read(
             return Err(AppError::with_detail(
                 ErrorCode::E1006,
                 format!(
-                    "節が見つからない（利用可能: {}）",
+                    "section not found (available: {})",
                     headings
                         .iter()
                         .take(10)
@@ -271,7 +311,8 @@ pub fn read(
                         .collect::<Vec<_>>()
                         .join(", ")
                 ),
-            ));
+            )
+            .hint("run `outline` to list the available sections"));
         }
         selected.sort_by_key(|h| h.start_line);
         let mut covered: Vec<(usize, usize)> = Vec::new();
@@ -329,6 +370,15 @@ pub fn read(
     let total_chars: usize = bodies.iter().map(|b| text::chars(&b.text)).sum();
     let truncated = bodies.iter().any(|b| b.truncated);
 
+    // まず chars クォータを確定する。超過（`E5004`）で失敗した場合は履歴に
+    // 成功イベントを残さない（従来は `append_history` が `consume_all` より先
+    // に来たため、失敗した `read` も成功として履歴に残っていた）。
+    let mut guard = app.guard()?;
+    guard.consume_all(Usage {
+        chars: total_chars as u64,
+        ..Default::default()
+    })?;
+
     if let Some(first) = bodies.first() {
         let entry = crate::core::history::HistoryEntry::new(
             app.history.next_id().unwrap_or_else(|_| "H?".to_string()),
@@ -343,14 +393,8 @@ pub fn read(
                 "truncated": truncated,
             }),
         );
-        let _ = app.history.append(&entry);
+        let _ = app.append_history(&entry);
     }
-
-    let mut guard = app.guard()?;
-    guard.consume_all(Usage {
-        chars: total_chars as u64,
-        ..Default::default()
-    })?;
 
     Ok(ReadOutcome {
         sections: bodies,
@@ -407,14 +451,14 @@ pub fn record_selection(app: &mut App, selections: &[(u32, u32)]) -> Result<(), 
                 .collect::<Vec<_>>(),
         }),
     );
-    let _ = app.history.append(&entry);
+    let _ = app.append_history(&entry);
     Ok(())
 }
 
 /// 節本文の出力ヘッダ。
 pub fn section_header(document: &DocumentRef, body: &SectionBody) -> String {
     format!(
-        "--- D{}:S{} | {} | h{} | {} 字 ---",
+        "--- D{}:S{} | {} | h{} | {} chars ---",
         document.id, body.heading_id, body.heading, body.level, body.chars
     )
 }
@@ -433,7 +477,7 @@ mod tests {
         let body = SectionBody {
             heading_id: 3,
             level: 2,
-            heading: "見出し".into(),
+            heading: "heading".into(),
             text: "x".into(),
             chars: 10,
             truncated: false,
@@ -451,5 +495,39 @@ mod tests {
         let headings = outline::extract_headings(md);
         let next = next_heading_id(&headings, &headings[1]);
         assert_eq!(next, Some(3));
+    }
+
+    /// #60-1: キャッシュの読込側が `expires_at`（TTL）・`ttl_hours`・`cacheable` を
+    /// 検査すること（`--no-cache` と `cache.enabled=false` は `load` の呼び出し側で
+    /// `!app.no_cache` / `app.settings.cache.enabled` として併せて検査される）。
+    #[test]
+    fn cache_entry_valid_gates_ttl_cacheable_and_expiry() {
+        use crate::core::model::DocumentMeta;
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-28T00:00:00Z")
+            .unwrap()
+            .with_timezone(&chrono::Utc);
+        let mut meta = DocumentMeta {
+            url: "https://e.jp/".into(),
+            final_url: "https://e.jp/".into(),
+            title: "t".into(),
+            fetched_at: "2026-11-28T00:00:00Z".into(),
+            expires_at: "2026-11-29T00:00:00Z".into(),
+            chars: 10,
+            headings: 1,
+            extractor: "density".into(),
+            cacheable: true,
+            ..Default::default()
+        };
+        // 有効期限内 & cacheable & ttl_hours>0 -> 再利用可能。
+        assert!(cache_entry_valid(24, now, &meta));
+        // 期限切れ（`expires_at` が過去）-> 再利用不可（再取得）。
+        meta.expires_at = "2000-01-01T00:00:00Z".into();
+        assert!(!cache_entry_valid(24, now, &meta));
+        // `ttl_hours=0` -> 再利用不可。
+        meta.expires_at = "2026-11-29T00:00:00Z".into();
+        assert!(!cache_entry_valid(0, now, &meta));
+        // `cacheable=false`（例: `Cache-Control: no-store`）-> 再利用不可。
+        meta.cacheable = false;
+        assert!(!cache_entry_valid(24, now, &meta));
     }
 }

@@ -15,6 +15,8 @@ pub struct EngineRow {
     pub tags: Vec<String>,
     pub requires_api_key: bool,
     pub api_key_state: String,
+    /// `apiKey` の解決に使う環境変数名（値は含めない）。
+    pub api_key_envs: Vec<String>,
     pub description: String,
 }
 
@@ -34,6 +36,7 @@ pub fn list(app: &App) -> Vec<EngineRow> {
             tags: def.tags.clone(),
             requires_api_key: def.limits.requires_api_key,
             api_key_state: api_key_state(app, def),
+            api_key_envs: collect_envs(def),
             description: def.description.clone().unwrap_or_default(),
         })
         .collect();
@@ -44,20 +47,12 @@ pub fn list(app: &App) -> Vec<EngineRow> {
 fn api_key_state(app: &App, def: &EngineDef) -> String {
     let envs = collect_envs(def);
     if envs.is_empty() {
-        return "不要".to_string();
+        return "not-required".to_string();
     }
-    let missing: Vec<&String> = envs.iter().filter(|e| !app.secrets.contains(e)).collect();
-    if missing.is_empty() {
-        format!("設定済み（{}）", envs.join(","))
+    if envs.iter().all(|e| app.secrets.contains(e)) {
+        "configured".to_string()
     } else {
-        format!(
-            "未設定（{}）",
-            missing
-                .iter()
-                .map(|s| s.as_str())
-                .collect::<Vec<_>>()
-                .join(",")
-        )
+        "missing".to_string()
     }
 }
 
@@ -81,7 +76,7 @@ pub fn get(app: &App, selector: &str) -> Result<EngineDef, AppError> {
     app.engines.get(selector).cloned().ok_or_else(|| {
         AppError::with_detail(
             ErrorCode::E4002,
-            format!("エンジン '{selector}' が見つからない"),
+            format!("engine '{selector}' was not found"),
         )
     })
 }
@@ -99,7 +94,7 @@ pub fn validate(app: &App, selectors: &[String]) -> Vec<(String, Vec<Check>)> {
                 None => {
                     out.push((
                         s.clone(),
-                        vec![Check::Fail(format!("E4002: エンジン '{s}' が見つからない"))],
+                        vec![Check::Fail(format!("E4002: engine '{s}' was not found"))],
                     ));
                     None
                 }
@@ -107,17 +102,36 @@ pub fn validate(app: &App, selectors: &[String]) -> Vec<(String, Vec<Check>)> {
             .collect()
     };
     for def in targets {
-        let mut checks = def.validate();
+        let mut checks: Vec<Check> = def
+            .validate()
+            .into_iter()
+            .map(|check| match check {
+                Check::Fail(text) => {
+                    // 未知テンプレート変数は `E1008`（仕様 engine-definitions.md §3.4、
+                    // errors.md §2.1）。その他の定義の不備は `E1004`。
+                    let code = if text.starts_with("unknown template variable") {
+                        "E1008"
+                    } else {
+                        "E1004"
+                    };
+                    Check::Fail(format!("{code}: {text}"))
+                }
+                other => other,
+            })
+            .collect();
         for env in collect_envs(&def) {
             if app.secrets.contains(&env) {
-                checks.push(Check::Ok(format!("環境変数 {env} は設定済み")));
+                checks.push(Check::Ok(format!("environment variable {env} is set")));
             } else {
-                checks.push(Check::Fail(format!("環境変数 {env} が未設定")));
+                // 秘密値が無いことは利用環境の警告であり、定義の破損ではない。
+                checks.push(Check::Warn(format!(
+                    "environment variable {env} is not set (engine unavailable until configured)"
+                )));
             }
         }
         if checks.iter().all(|c| !c.is_fail()) && !checks.iter().any(|c| matches!(c, Check::Ok(_)))
         {
-            checks.push(Check::Ok("問題なし".to_string()));
+            checks.push(Check::Ok("no issues".to_string()));
         }
         out.push((def.selector(), checks));
     }
@@ -143,39 +157,50 @@ pub fn dry_run(app: &App, def: &EngineDef, query: &str, page: u32) -> Result<Dry
         offset,
         page: page_number,
         limit,
-        locale: def.defaults.locale.clone().unwrap_or_default(),
+        language: app.language().primary,
+        locale: app.language().tag,
         region: def.defaults.region.clone().unwrap_or_default(),
         ..Default::default()
     };
-    let prepared = template::prepare(def, &ctx, &app.secrets)?;
-    let secrets: Vec<String> = app
-        .secrets
-        .names()
-        .filter_map(|n| app.secrets.value_of(n))
-        .map(|s| s.to_string())
-        .collect();
-    let headers = prepared
+    let mut prepared = template::prepare(def, &ctx, &app.secrets)?;
+    if !prepared
+        .headers
+        .keys()
+        .any(|k| k.eq_ignore_ascii_case("accept-language"))
+    {
+        prepared
+            .headers
+            .insert("Accept-Language".to_string(), ctx.locale.clone());
+    }
+    let mut secrets = app.redaction_list();
+    crate::core::secret::collect_engine_secrets(def, &mut secrets);
+    let mut headers: Vec<(String, String)> = prepared
         .headers
         .iter()
-        .map(|(k, v)| {
-            let masked = if secrets.iter().any(|s| v.contains(s.as_str())) {
-                "***".to_string()
-            } else {
-                v.clone()
-            };
-            (k.clone(), masked)
+        .map(|(name, value)| {
+            (
+                name.clone(),
+                crate::core::secret::redact_display_text(value, &secrets),
+            )
         })
         .collect();
+    crate::core::secret::redact_headers(&mut headers);
+    let body = prepared
+        .body
+        .as_deref()
+        .map(|body| crate::core::secret::redact_body(body, &secrets));
     Ok(DryRun {
         url: crate::core::url::redact(&crate::core::url::parse(&prepared.url)?, &secrets),
         method: prepared.method,
         headers,
-        body: prepared.body,
+        body,
     })
 }
 
 /// 定義の要約（`engines show`）。
 pub fn describe(def: &EngineDef) -> Vec<(String, String)> {
+    let mut def_secrets = Vec::new();
+    crate::core::secret::collect_engine_secrets(def, &mut def_secrets);
     vec![
         ("id".into(), def.id.clone()),
         ("variant".into(), def.variant().to_string()),
@@ -193,14 +218,17 @@ pub fn describe(def: &EngineDef) -> Vec<(String, String)> {
             "network".into(),
             def.network.clone().unwrap_or_else(|| "default".to_string()),
         ),
-        ("url".into(), def.request.url.clone()),
+        (
+            "url".into(),
+            crate::core::url::redact_url_str(&def.request.url, &def_secrets),
+        ),
         ("method".into(), def.request.method.clone()),
         (
             "paging".into(),
             match &def.paging {
-                None => "なし".to_string(),
+                None => "none".to_string(),
                 Some(p) => format!(
-                    "{} / {} 件ずつ / 上限 {}",
+                    "{} / {} at a time / limit {}",
                     match p.style {
                         PagingStyle::Offset => "offset",
                         PagingStyle::Page => "page",

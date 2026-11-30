@@ -31,6 +31,8 @@ pub struct LoadedSettings {
 #[derive(Debug, Clone, Default)]
 pub struct LoadOptions {
     pub config_path: Option<PathBuf>,
+    /// `--state-dir` が指す `settings.json` の探索先。
+    pub state_dir: Option<PathBuf>,
     /// `--no-color` / `--quiet` 等の CLI 上書き。
     pub overrides: Vec<(String, Value)>,
 }
@@ -39,7 +41,7 @@ pub struct LoadOptions {
 pub fn load(env: &dyn Env, options: &LoadOptions) -> Result<LoadedSettings, AppError> {
     let candidates = candidate_paths(env, options)?;
     let mut merged = serde_json::to_value(Settings::default())
-        .map_err(|e| AppError::with_detail(ErrorCode::E1003, format!("既定値: {e}")))?;
+        .map_err(|e| AppError::with_detail(ErrorCode::E1003, format!("defaults: {e}")))?;
     let mut sources = Vec::new();
     let mut layers = Vec::new();
     let mut base_dir = PathBuf::from(".");
@@ -68,8 +70,12 @@ pub fn load(env: &dyn Env, options: &LoadOptions) -> Result<LoadedSettings, AppE
         apply_override(&mut merged, key, value.clone())?;
     }
 
-    let settings: Settings = serde_json::from_value(merged)
-        .map_err(|e| AppError::with_detail(ErrorCode::E1004, format!("設定の解釈に失敗: {e}")))?;
+    let settings: Settings = serde_json::from_value(merged).map_err(|e| {
+        AppError::with_detail(
+            ErrorCode::E1004,
+            format!("failed to interpret the configuration: {e}"),
+        )
+    })?;
     Ok(LoadedSettings {
         settings,
         sources,
@@ -88,7 +94,10 @@ fn candidate_paths(env: &dyn Env, options: &LoadOptions) -> Result<Vec<PathBuf>,
         if !path.is_file() {
             return Err(AppError::with_detail(
                 ErrorCode::E1003,
-                format!("--config の指定先が無い: {}", path.display()),
+                format!(
+                    "--config points at a file that does not exist: {}",
+                    path.display()
+                ),
             ));
         }
         return Ok(vec![path.clone()]);
@@ -98,18 +107,46 @@ fn candidate_paths(env: &dyn Env, options: &LoadOptions) -> Result<Vec<PathBuf>,
         if !path.is_file() {
             return Err(AppError::with_detail(
                 ErrorCode::E1003,
-                format!("LLMSEARCH_CONFIG の指定先が無い: {raw}"),
+                format!("LLMSEARCH_CONFIG points at a file that does not exist: {raw}"),
             ));
         }
         return Ok(vec![path]);
     }
+    let user_settings = env
+        .config_home()
+        .map(|dir| dir.join("llmsearch/settings.json"));
+
+    // state.dir は利用者設定からも指定できる。明示 CLI / 環境変数が
+    // 無いときに限り、状態設定ファイルの候補を先に導出する。
+    let configured_state =
+        if options.state_dir.is_none() && env.var("LLMSEARCH_STATE_DIR").is_none() {
+            match user_settings.as_ref().filter(|path| path.is_file()) {
+                Some(path) => read_json(path)?
+                    .get("state")
+                    .and_then(|state| state.get("dir"))
+                    .and_then(Value::as_str)
+                    .filter(|dir| !dir.trim().is_empty())
+                    .map(PathBuf::from),
+                None => None,
+            }
+        } else {
+            None
+        };
+
+    let state_candidate = options
+        .state_dir
+        .clone()
+        .or_else(|| env.var("LLMSEARCH_STATE_DIR").map(PathBuf::from))
+        .or(configured_state)
+        .or_else(|| env.state_home().map(|dir| dir.join("llmsearch")));
+
     let mut out = Vec::new();
     // 強い順は「状態ディレクトリ → 利用者設定ディレクトリ」なので、
     // 後勝ちで畳み込むこの一覧では利用者設定を先に置く。
-    if let Some(dir) = env.config_home() {
-        out.push(dir.join("llmsearch/settings.json"));
+    if let Some(path) = user_settings {
+        out.push(path);
     }
-    if let Some(dir) = state_dir(env, None) {
+    if let Some(dir) = state_candidate {
         out.push(dir.join("settings.json"));
     }
     Ok(out)
@@ -148,7 +185,12 @@ fn read_json(path: &Path) -> Result<Value, AppError> {
     serde_json::from_str(&text).map_err(|e| {
         AppError::with_detail(
             ErrorCode::E1003,
-            format!("{}: 行 {} 桁 {}: {e}", path.display(), e.line(), e.column()),
+            format!(
+                "{}: line {} column {}: {e}",
+                path.display(),
+                e.line(),
+                e.column()
+            ),
         )
     })
 }
@@ -245,10 +287,17 @@ pub fn resolve_network(
             })?;
             Ok((profile, Some(path)))
         }
-        None => Err(AppError::with_detail(
-            ErrorCode::E1003,
-            format!("network プロファイル '{id}' が見つからない"),
-        )),
+        None => match crate::assets::embedded_as::<NetworkProfile>(
+            crate::assets::Resource::Network,
+            &id,
+            "network profile",
+        )? {
+            Some(profile) => Ok((profile, None)),
+            None => Err(AppError::with_detail(
+                ErrorCode::E1003,
+                format!("network profile '{id}' was not found"),
+            )),
+        },
     }
 }
 
@@ -280,10 +329,17 @@ pub fn resolve_filters(
             })?;
             Ok((set, Some(path)))
         }
-        None => Err(AppError::with_detail(
-            ErrorCode::E1003,
-            format!("filters 集合 '{id}' が見つからない"),
-        )),
+        None => match crate::assets::embedded_as::<FilterSet>(
+            crate::assets::Resource::Filters,
+            &id,
+            "filter set",
+        )? {
+            Some(set) => Ok((set, None)),
+            None => Err(AppError::with_detail(
+                ErrorCode::E1003,
+                format!("filter set '{id}' was not found"),
+            )),
+        },
     }
 }
 
@@ -315,10 +371,17 @@ pub fn resolve_quota(
             })?;
             Ok((policy, Some(path)))
         }
-        None => Err(AppError::with_detail(
-            ErrorCode::E1003,
-            format!("quota ポリシー '{id}' が見つからない"),
-        )),
+        None => match crate::assets::embedded_as::<QuotaPolicy>(
+            crate::assets::Resource::Quota,
+            &id,
+            "quota policy",
+        )? {
+            Some(policy) => Ok((policy, None)),
+            None => Err(AppError::with_detail(
+                ErrorCode::E1003,
+                format!("quota policy '{id}' was not found"),
+            )),
+        },
     }
 }
 

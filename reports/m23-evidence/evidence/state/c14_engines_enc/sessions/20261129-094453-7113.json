@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094453-7113",
+  "createdAt": "2026-11-29T09:44:53Z",
+  "updatedAt": "2026-11-29T09:44:53Z",
+  "queries": [
+    {
+      "query": "日本語",
+      "engine": "enc",
+      "at": "2026-11-29T09:44:53.023910164+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "日本語",
+      "url": "http://127.0.0.1:59775/doc/1",
+      "site": "127.0.0.1",
+      "snippet": "enc ok=True",
+      "engine": "enc"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "日本語",
+  "lastEngine": "enc"
+}

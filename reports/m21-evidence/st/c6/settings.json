@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "search": {
+    "engine": "stub",
+    "limit": 10,
+    "maxResults": 50,
+    "merge": true,
+    "engines": [
+      "stub",
+      "stub2"
+    ]
+  },
+  "network": "stub",
+  "filters": "open",
+  "quota": "default",
+  "cache": {
+    "enabled": true,
+    "ttlHours": 24,
+    "maxSizeMb": 512,
+    "searchResults": false
+  },
+  "ui": {
+    "pageSize": 10,
+    "color": "never"
+  },
+  "context": {
+    "maxChars": 8000,
+    "outlineDepth": 3,
+    "includeChildren": true
+  }
+}

@@ -15,6 +15,9 @@ pub struct TmplCtx {
     pub offset: u32,
     pub page: u32,
     pub limit: u32,
+    /// 言語タグの主言語（`{{language}}`）。
+    pub language: String,
+    /// 正規化した言語タグ全体（`{{locale}}` の別名）。
     pub locale: String,
     pub region: String,
     pub api_key: Option<String>,
@@ -30,6 +33,7 @@ impl TmplCtx {
             "offset" => self.offset.to_string(),
             "page" => self.page.to_string(),
             "limit" => self.limit.to_string(),
+            "language" => self.language.clone(),
             "locale" => self.locale.clone(),
             "region" => self.region.clone(),
             "apiKey" => self.api_key.clone().unwrap_or_default(),
@@ -126,19 +130,39 @@ pub fn prepare(
     let req = &def.request;
     let base = resolve_tmpl(&TmplValue::Value(req.url.clone()), ctx, secrets)?;
     let mut url = Url::parse(&base).map_err(|e| {
-        AppError::with_detail(ErrorCode::E1004, format!("request.url を解釈できない: {e}"))
+        AppError::with_detail(ErrorCode::E1004, format!("cannot parse request.url: {e}"))
     })?;
     crate::core::url::validate_scheme(&url)?;
 
-    // クエリ（BTreeMap のため順序は固定）
-    {
-        let mut pairs = url.query_pairs_mut();
-        for (k, v) in &req.query {
-            let raw = resolve_tmpl(v, ctx, secrets)?;
-            let encoded = encode_query(&raw, &req.encoding);
-            // `query_pairs_mut` はさらにエンコードするため、生の値を渡す
-            let _ = encoded;
-            pairs.append_pair(k, &raw);
+    // クエリ（BTreeMap のため順序は固定）。
+    // `request.encoding` が非 UTF-8（`euc-jp` / `shift_jis` 等）の場合は
+    // `encode_query` の結果をそのまま使う。`query_pairs_mut().append_pair` は
+    // 常に UTF-8 で再エンコードするため、この経路では `encoding` が失われた
+    // （仕様 engine-definitions.md §3.3）。UTF-8 の場合は従来どおり
+    // `append_pair`（スペースを `+`）を使って挙動を保つ。
+    if !req.query.is_empty() {
+        let is_utf8 = query_encoding(&req.encoding)
+            .map(|e| e == encoding_rs::UTF_8)
+            .unwrap_or(true);
+        if is_utf8 {
+            let mut pairs = url.query_pairs_mut();
+            for (k, v) in &req.query {
+                let raw = resolve_tmpl(v, ctx, secrets)?;
+                pairs.append_pair(k, &raw);
+            }
+        } else {
+            let mut pairs: Vec<String> = Vec::new();
+            if let Some(existing) = url.query()
+                && !existing.is_empty()
+            {
+                pairs.push(existing.to_string());
+            }
+            for (k, v) in &req.query {
+                let raw = resolve_tmpl(v, ctx, secrets)?;
+                let encoded = encode_query(&raw, &req.encoding);
+                pairs.push(format!("{k}={encoded}"));
+            }
+            url.set_query(Some(&pairs.join("&")));
         }
     }
 
@@ -176,7 +200,7 @@ fn resolve_tmpl(
             Some(secret) => Ok(secret.expose().to_string()),
             None => Err(AppError::with_detail(
                 ErrorCode::E4002,
-                format!("環境変数 {value_env} が未設定"),
+                format!("environment variable {value_env} is not set"),
             )),
         },
     }
@@ -185,35 +209,36 @@ fn resolve_tmpl(
 /// ページング位置からリクエスト用の値を計算する。
 pub fn paging_values(paging: Option<&PagingSpec>, page: u32, limit: u32) -> (u32, u32) {
     // 戻り値: (offset, page_number)
+    let page = page.max(1);
     match paging {
         None => (0, 1),
         Some(p) => match p.style {
             PagingStyle::Offset => {
-                let step = p
-                    .offset_step
-                    .unwrap_or_else(|| p.page_size.unwrap_or(limit));
-                let offset = (page.saturating_sub(1)) * step;
+                // 利用者がネイティブの pageSize より小さい件数を表示する場合、
+                // offsetStep のまま進めると表示しなかった分を飛ばしてしまう。
+                // その場合は表示 limit を開始位置の増分に使う。
+                let native_size = p.page_size.or(p.offset_step).unwrap_or(limit).max(1);
+                let configured_step = p.offset_step.unwrap_or(native_size);
+                let step = if limit > 0 && limit < native_size {
+                    limit
+                } else {
+                    configured_step
+                };
+                let offset = page.saturating_sub(1).saturating_mul(step);
                 (offset, page)
             }
-            PagingStyle::Page => (0, p.page_base + page.saturating_sub(1)),
+            PagingStyle::Page => (0, p.page_base.saturating_add(page.saturating_sub(1))),
         },
     }
 }
 
 /// 次ページ以降が存在しうるか。
 pub fn has_more(paging: Option<&PagingSpec>, page: u32, limit: u32, max_results: usize) -> bool {
-    let consumed = (page as usize) * (limit as usize);
-    if consumed >= max_results {
+    let Some(p) = paging else {
         return false;
-    }
-    match paging {
-        None => false,
-        Some(p) => {
-            let max_page = p.page_size.unwrap_or(limit).max(1);
-            consumed + (max_page as usize) <= p.max_results as usize
-                || consumed < p.max_results as usize
-        }
-    }
+    };
+    let consumed = (page as usize).saturating_mul(limit as usize);
+    consumed < max_results.min(p.max_results as usize)
 }
 
 #[cfg(test)]
@@ -242,8 +267,19 @@ mod tests {
 
     #[test]
     fn encodes_euc_jp() {
-        let out = encode_query("日本", "euc-jp");
-        assert!(out.starts_with("%C6%FC"), "{out}");
+        // 日本語は EUC-JP で複数バイトになる（例: 日本 = %C6%FC%CB%DC）。
+        let out = encode_query("\u{65e5}\u{672c}", "euc-jp");
+        assert_eq!(out, "%C6%FC%CB%DC");
+    }
+
+    #[test]
+    fn exposes_language_variables() {
+        let ctx = TmplCtx {
+            language: "ja".into(),
+            locale: "ja".into(),
+            ..Default::default()
+        };
+        assert_eq!(expand("{{language}}/{{locale}}", &ctx).unwrap(), "ja/ja");
     }
 
     #[test]
@@ -253,7 +289,8 @@ mod tests {
             offset_step: Some(10),
             ..Default::default()
         };
-        assert_eq!(paging_values(Some(&p), 2, 7), (10, 2));
+        assert_eq!(paging_values(Some(&p), 2, 7), (7, 2));
+        assert_eq!(paging_values(Some(&p), 2, 10), (10, 2));
         let p2 = PagingSpec {
             style: PagingStyle::Page,
             page_base: 1,

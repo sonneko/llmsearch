@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"20261129-094453-3103","at":"2026-11-29T09:44:53Z","code":"E4003","message":"rate limited or blocked","hint":"wait and retry","details":"HTTP 429 (Retry-After: 5)","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}]}

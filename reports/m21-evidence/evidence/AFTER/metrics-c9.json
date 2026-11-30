@@ -1,0 +1,64 @@
+{
+  "first_prompt_stream": "stderr",
+  "banner_stream": "stderr",
+  "first_display_labels": 10,
+  "display_counts_after_nexts": [
+    10,
+    10,
+    10,
+    10
+  ],
+  "display_ranges_after_nexts": [
+    [
+      11,
+      20
+    ],
+    [
+      21,
+      30
+    ],
+    [
+      31,
+      40
+    ],
+    [
+      41,
+      50
+    ]
+  ],
+  "edit_prompt_text": "query: m21 reflow base",
+  "refine_w4001": 1,
+  "refine_changed_query_msg": true,
+  "refine_history_entries": 3,
+  "refine_history_sample": [
+    {
+      "id": "H7",
+      "at": "2026-11-28T07:36:14Z",
+      "session": "20261128-073559-3838",
+      "type": "refine",
+      "payload": {
+        "query": "m21 reflow two",
+        "previous": "m21 reflow base"
+      }
+    }
+  ],
+  "refine_new_labels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "attempt_after_valid_input": 1,
+  "n_on_query_screen": "invalid",
+  "bang_foo": "searched",
+  "d_prefixed_space_sections": 2,
+  "exit_code": 0,
+  "stdout_total_bytes": 34693,
+  "stderr_total_bytes": 3907
+}

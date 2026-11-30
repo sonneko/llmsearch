@@ -1,0 +1,2 @@
+warning: W1001 --color is ignored with --json to preserve machine-readable output
+warning: W1002 network.robots.respect = false (robots.txt is ignored)

@@ -59,6 +59,8 @@ impl HttpFetcher {
         let mut hops = 0usize;
         // HTTP の 3xx は HTTP 層が追う。ここでは HTML の中継ページ
         // （<meta refresh> / JS の location）で返るリダイレクトを追う。
+        // 取得（リダイレクト追従を含む）にかかった時間を計るため開始時刻を記録する。
+        let fetch_start = self.clock.monotonic_ns();
         let response = loop {
             // 取得の前に robots.txt を判定する（追従先についても判定する）。
             if let Some(gate) = &self.robots {
@@ -84,13 +86,11 @@ impl HttpFetcher {
         };
 
         if !is_html_response(&response) {
-            return Err(AppError::with_detail(
-                ErrorCode::E3002,
-                response
-                    .content_type()
-                    .unwrap_or("(Content-Type なし)")
-                    .to_string(),
-            ));
+            let shown_ct = response
+                .content_type()
+                .map(|ct| crate::core::secret::redact_header_params(ct, &[]))
+                .unwrap_or_else(|| "(no Content-Type)".to_string());
+            return Err(AppError::with_detail(ErrorCode::E3002, shown_ct));
         }
 
         let (charset, guessed) = detect_charset(
@@ -103,7 +103,7 @@ impl HttpFetcher {
             self.reporter.warn(&Diagnostic::new(
                 WarningCode::W3003,
                 format!(
-                    "文字コードを {} と推定した（置換文字あり: {had_errors}）",
+                    "assumed charset {} (replacement characters: {had_errors})",
                     charset
                 ),
             ));
@@ -122,10 +122,16 @@ impl HttpFetcher {
         if response.truncated {
             converted.warnings.push(Diagnostic::new(
                 WarningCode::W3003,
-                "応答サイズの上限で打ち切った",
+                "truncated at the response size limit",
             ));
         }
         let mut meta = meta;
+        // 取得指標（status/bytes/duration_ms）を HTTP レスポンスから記録する。
+        // キャッシュ由来（load_cached）はこの経路を通らないため 0 のままになる。
+        let fetch_ms = self.clock.monotonic_ns().saturating_sub(fetch_start) / 1_000_000;
+        meta.status = response.status;
+        meta.bytes = response.body.len() as u64;
+        meta.duration_ms = fetch_ms;
         // 文書メタデータは JSON として保存・表示するため文字列で持つ
         meta.warnings = converted.warnings.iter().map(|w| w.text()).collect();
         meta.cacheable = meta.cacheable && options.profile.robots.respect && cacheable(&response);

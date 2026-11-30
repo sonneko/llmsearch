@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E1003 cannot load or resolve configuration resource
+  detail: network profile 'nope' was not found
+  hint: available: default, self-hosted, stub; run `network list` to list available IDs

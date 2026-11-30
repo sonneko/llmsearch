@@ -1,0 +1,81 @@
+{
+  "fetched_at": "2026-11-29T09:44:52Z",
+  "outcome": {
+    "hits": [
+      {
+        "title": "Result 1",
+        "url": "http://127.0.0.1:59775/doc/1",
+        "snippet": "snippet 1",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 2",
+        "url": "http://127.0.0.1:59775/doc/2",
+        "snippet": "snippet 2",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 3",
+        "url": "http://127.0.0.1:59775/doc/3",
+        "snippet": "snippet 3",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 4",
+        "url": "http://127.0.0.1:59775/doc/4",
+        "snippet": "snippet 4",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 5",
+        "url": "http://127.0.0.1:59775/doc/5",
+        "snippet": "snippet 5",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 6",
+        "url": "http://127.0.0.1:59775/doc/6",
+        "snippet": "snippet 6",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 7",
+        "url": "http://127.0.0.1:59775/doc/7",
+        "snippet": "snippet 7",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 8",
+        "url": "http://127.0.0.1:59775/doc/8",
+        "snippet": "snippet 8",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 9",
+        "url": "http://127.0.0.1:59775/doc/9",
+        "snippet": "snippet 9",
+        "site": "127.0.0.1",
+        "published": null
+      },
+      {
+        "title": "Result 10",
+        "url": "http://127.0.0.1:59775/doc/10",
+        "snippet": "snippet 10",
+        "site": "127.0.0.1",
+        "published": null
+      }
+    ],
+    "items_seen": 10,
+    "dropped": 0,
+    "no_results": false,
+    "warnings": []
+  }
+}

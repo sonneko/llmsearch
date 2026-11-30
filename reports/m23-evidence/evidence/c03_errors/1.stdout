@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"","at":"2026-11-29T09:44:51Z","code":"E5001","message":"session not found or expired","hint":"run `search` to start a session, then retry","details":"no existing session is available","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}]}

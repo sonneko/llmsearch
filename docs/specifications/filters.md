@@ -15,11 +15,11 @@
 
 ### 1.2 フィルタ集合
 
-フィルタは「フィルタ集合」という名前付きの JSON（`filters/<id>.json`）にまとめる。設定 `filters` で ID を参照するか、インライン定義を直接記述する。
+フィルタは「フィルタ集合」という名前付きの JSON（`filters/<id>.json`）にまとめる。設定 `filters` で ID を参照するか、インライン定義を直接記述する。camelCase を正規形として出力し、互換性のため `schema_version`, `max_results`, `max_per_host`, `host_regex`, `url_regex`, `path_prefix`, `title_regex`, `snippet_regex`, `title_contains`, `older_than_days`, `newer_than_days`, `strip_selectors`, `strip_patterns`, `strip_lines`, `keep_only`, `min_section_chars`, `drop_empty_sections`, `max_heading_depth`, `shorter_than`, `repeated_at_least`, `collapse_blank_lines`, `trim_line_ends`, `ensure_trailing_newline`, `decode_entities` などの定義済み snake_case 別名も入力として受け付ける。`filters show <id>` は読み込んだ定義を camelCase に正規化し、`filters show <id> --raw` はファイル内の JSON を変更せず表示する。
 
 ### 1.3 評価の原則
 
-- フィルタは宣言順に評価する。複数の規則に該当する場合の最終判定は、種別ごとの `mode` に従う。
+- フィルタは宣言順に評価する。`deny` → `allow` → `require` → `maxPerHost` → `diversity` → `maxResults` の順で適用する（§3.3）。
 - 評価は副作用を持たない。フィルタの評価結果は「残す／除く」と「理由」のみである。
 - 除いた件数と理由の内訳を必ず集計し、表示・履歴に残す。黙って捨てない。
 
@@ -34,13 +34,13 @@
 | `schemaVersion` | 必須 | 整数 | スキーマ版（初期リリースは `2`） |
 | `id` | 必須 | 文字列 | フィルタ集合の ID |
 | `description` | 任意 | 文字列 | 説明 |
-| `mode` | 任意 | 文字列 | `replace`（既定） / `append`（利用者設定側でのみ有効） |
+| `mode` | 任意 | 文字列 | 予約（読むだけで評価に影響しない。既定は空文字） |
 | `results` | 任意 | オブジェクト | 結果フィルタ（§3） |
 | `content` | 任意 | オブジェクト | 本文フィルタ（§4） |
 
 ### 2.2 `mode`
 
-`append` は利用者設定で「参照先のフィルタ集合に規則を追加する」場合に用いる。追加した規則は参照先の規則より後ろで評価される。`append` で `replace` の動作を上書きすることはできない。
+`mode` は予約項目である。パース時に保持するだけで、`replace` / `append` のような意味付けは行わず、評価結果にも影響しない。利用者設定で既定のフィルタ集合に規則を追加したい場合は、`filters` にインライン定義を書く（`results` を指定すると既定の `results` を丸ごと置き換える）。
 
 ---
 
@@ -59,7 +59,7 @@
 
 ### 3.2 規則（`deny` / `allow` / `require`）
 
-1 つの規則は次のキーの組み合わせで表す。複数キーを指定した場合は AND で評価する。
+1 つの規則は次のキーの組み合わせで表す。複数キーを指定した場合は AND で評価する。キーを 1 つも指定しない規則は、どの結果にも一致しない（全件除外を避けるため）。
 
 | キー | 型 | 内容 |
 |---|---|---|
@@ -74,26 +74,29 @@
 | `olderThanDays` | 整数 | 公開日が指定日数より古い（公開日が無い場合は該当しない） |
 | `newerThanDays` | 整数 | 公開日が指定日数より新しい |
 | `extension` | 文字列/配列 | URL の拡張子（`pdf`, `zip` 等） |
-| `language` | 文字列/配列 | `defaults.language` が一致する |
+| `language` | 文字列/配列 | 結果の `language` が一致する（現在は常に未設定のため、実質どの結果にも一致しない） |
 
 ### 3.3 評価順
 
 1. `deny` を順に評価し、最初に該当した規則で除外候補とする。
 2. 除外候補に対し `allow` を評価し、該当すれば残す。
 3. 残った結果に `require` を評価し、満たさないものを除外する。
-4. `maxPerHost` を適用し、超過分を除外する（ホスト内の順位が上のものを残す）。
-5. `diversity=true` の場合はホストを分散して並べ替える。
+4. `maxPerHost` を適用し、超過分を除外する（同じホストでは**先に現れたもの**を残す）。
+5. `diversity=true` の場合はホストを分散して並べ替える（各ホストの元の順序は保つ）。
 6. `maxResults` を適用し、末尾を切り捨てる。
+7. 残った結果へ `R1` からの識別子と表示順を振り直す（欠番を作らない）。
 
 ### 3.4 既定のフィルタ集合
 
-同梱の `default` には次を含める。いずれも利用者設定で上書き・追加できる。
+同梱の `default`（`assets/filters/default.json`）は次の 4 種類の `deny` と 1 種類の `allow` を持つ。いずれも利用者設定で上書き・追加できる。
 
-- `deny`: `extension` が `pdf`, `zip`, `exe`, `dmg`, `apk` の結果（本文を読めないため）
-- `deny`: `host` が `localhost`, `127.0.0.1`, `*.local` の結果
-- `deny`: URL のクエリに `utm_` または `fbclid` または `gclid` を含む結果（追跡付きの重複を避ける）
+- `deny`: `extension` が `pdf`, `zip`, `exe`, `dmg`, `apk`, `iso` の結果（本文を読めないため）
+- `deny`: `host` が `*.pinterest.com` / `*.quora.com` / `*.facebook.com` かつ `urlRegex` がログイン・登録ページの結果（両方を満たす場合のみ）
+- `deny`: `titleRegex` がログイン・サインインの定型で始まる結果
+- `deny`: `titleRegex` が `404 Not Found` などの結果
+- `allow`: `host` が `*.wikipedia.org` / `*.go.jp` / `*.ac.jp` の結果（`deny` の例外）
 - `require`: なし
-- `maxPerHost`: `3`
+- `maxResults`: `60`、`maxPerHost`: `3`、`diversity`: `true`
 
 ---
 
@@ -103,18 +106,18 @@
 
 | キー | 型 | 既定値 | 内容 |
 |---|---|---|---|
-| `stripSelectors` | 文字列配列 | `[]` | 変換前に除去する要素（追加分） |
+| `stripSelectors` | 文字列配列 | `[]` | 変換前に除去する要素（既定の除去要素に追加する） |
 | `stripPatterns` | 文字列配列 | `[]` | 変換後に除去する行の正規表現 |
 | `stripLines` | 配列 | `[]` | 行単位の除去条件（§4.3） |
 | `keepOnly` | 配列 | `[]` | 残す行の条件（指定時は他を除去） |
 | `normalize` | オブジェクト | — | 空白・空行の正規化（§4.4） |
-| `minSectionChars` | 整数 | 未設定 | この文字数未満の節をアウトラインで隠す |
-| `dropEmptySections` | 真偽値 | `true` | 本文が空の節をアウトラインから除く |
-| `maxHeadingDepth` | 整数 | 未設定 | この深さを超える見出しをアウトラインで隠す |
+| `minSectionChars` | 整数 | 未設定 | 予約。現在はアウトラインの表示に影響しない |
+| `dropEmptySections` | 真偽値 | `true` | 予約。現在はアウトラインの表示に影響しない |
+| `maxHeadingDepth` | 整数 | 未設定 | 予約。現在はアウトラインの表示に影響しない |
 
 ### 4.2 既定の除去要素
 
-`stripSelectors` の既定（仕様として固定）は `script`, `style`, `noscript`, `iframe`, `svg`, `canvas`, `form`, `nav`, `aside`, `footer`, `header`, `[role=navigation]`, `[aria-hidden=true]` である。`stripSelectors` を指定した場合はこの既定に**追加**する（置き換えない）。
+`stripSelectors` の既定（仕様として固定）は `script`, `style`, `noscript`, `iframe`, `svg`, `canvas`, `form`, `nav`, `aside`, `footer`, `header`, `dialog` である。`stripSelectors` を指定した場合はこの既定に**追加**する（置き換えない）。`[role=navigation]` と `[aria-hidden=true]` は既定に含まない（`nav` の除去で足りるため）。
 
 ### 4.3 `stripLines` の条件
 
@@ -124,7 +127,7 @@
 | `equals` | 文字列 | 行が完全一致する |
 | `shorterThan` | 整数 | 行の文字数が指定未満 |
 | `repeatedAtLeast` | 整数 | 同一行が文書内で指定回数以上出現する（ナビゲーションの反復を除去） |
-| `boilerplate` | 文字列配列 | 定型文の一覧（`シェアする`, `Cookie`, `プライバシーポリシー` 等）に含まれる |
+| `boilerplate` | 文字列配列 | 定型文の一覧（`Cookie`, `クッキー`, `プライバシーポリシー`, `All rights reserved` 等）のいずれかを含む（大文字小文字を区別しない） |
 
 ### 4.4 `normalize`
 
@@ -139,17 +142,18 @@
 
 1. HTML からの変換時: `stripSelectors` → 本文抽出 → Markdown 変換
 2. Markdown 後処理: `stripPatterns` → `stripLines` → `keepOnly` → `normalize`
-3. アウトライン生成時: `minSectionChars` / `dropEmptySections` / `maxHeadingDepth` を表示に適用（本文は保持する）
+
+アウトラインの表示深度は `--depth` と `context.outlineDepth` で決める。`minSectionChars` / `dropEmptySections` / `maxHeadingDepth` は定義と検証のみ行い、表示には適用しない（§4.1 の予約項目）。
 
 ### 4.6 既定のフィルタ集合（本文）
 
 同梱の `default` には次を含める。
 
+- `stripPatterns`: 広告だけの行、`記事をシェア` / `この記事をシェアする` / `Share this article` だけの行
+- `stripLines.boilerplate`: `Cookie`, `クッキー`, `プライバシーポリシー`, `利用規約`, `無断転載を禁じます`, `All rights reserved`, `JavaScript を有効`, `このサイトを続けて閲覧`
 - `stripLines.repeatedAtLeast`: `3`（同一行の反復を除去）
-- `stripLines.boilerplate`: `シェアする`, `この記事を共有`, `Cookie`, `プライバシーポリシー`, `関連記事`, `広告`
 - `normalize`: 既定どおり
-- `minSectionChars`: `1`
-- `dropEmptySections`: `true`
+- `minSectionChars`: `0`、`dropEmptySections`: `true`、`maxHeadingDepth`: `4`（いずれも予約。現在は表示に影響しない）
 
 ---
 
@@ -162,16 +166,19 @@
 | 項目 | 内容 |
 |---|---|
 | `kept` | 残した件数 |
-| `removed` | 除いた件数の合計 |
-| `reasons` | 理由ごとの件数（規則のキー名と値の組） |
-| `truncatedBy` | `maxResults` / `maxPerHost` による切り捨て件数 |
+| `removed` | 規則除外、重複 URL、および `maxPerHost` 超過の合計。`maxResults` と表示ページの `--limit` による切り捨ては含まない |
+| `reasons` | 理由ごとの件数（規則 ID、`maxPerHost`、`duplicateUrl` など） |
+| `truncatedByMaxResults` | フィルタ集合の `maxResults` による切り捨て件数 |
+| `truncatedByMaxPerHost` | `maxPerHost` 上限を超えた件数（`removed` にも含む） |
+| `disabled` | 規則フィルタが `--no-filter` で無効化されたか |
+| `truncatedByLimit` | 表示ページの `--limit` を超えているため、今回の一覧に出さなかった件数 |
 
 ### 5.2 表示
 
-- 対話モードでは一覧の末尾に `（フィルタ: 12 件中 7 件を表示、除外 5 件）` の形で 1 行表示する。
-- `--verbose` では理由の内訳を標準エラーへ表示する。
-- JSON 出力では `search` イベントの `filtered` オブジェクトに含める。
+- 一覧の末尾に、今回の表示件数・全対象件数と除外／切り捨て区分を 1 行表示する。例: `(filters: showing 7 of 10 results; 3 beyond --limit)`。規則除外、重複 URL、`maxPerHost`、`maxResults`、表示 `--limit` は区別する。何も除外・切り捨てが無いときは `(filters: all 7 shown)`、無効で除外・切り捨ても無いときは `(filters: disabled)` とする。
+- 理由の内訳は一覧に出さない。`--verbose` でも規則 ID ごとの内訳は出さず、JSON の `filtered.reasons` で確認する。
+- JSON 出力では `search` / `next` イベントの `filtered` オブジェクトに `kept` / `removed` / `reasons` / `disabled` / `truncatedByMaxPerHost` / `truncatedByMaxResults` / `truncatedByLimit` を含める。`maxPerHost` による除外は `removed` に含め、`truncatedByMaxResults` と `truncatedByLimit` は個別カウントとして示す。
 
 ### 5.3 無効化
 
-`--no-filter` 指定時は、結果・本文の双方でフィルタを評価しない。この場合も集計は行い、`filtered.disabled: true` として記録する。既定の除去要素（§4.2）は安全性のため、`--no-filter` でも維持する（無効化する手段は提供しない）。
+`--no-filter` 指定時は、結果の `deny` / `allow` / `require` 規則と、変換後の本文フィルタ（`stripPatterns` / `stripLines` / `keepOnly` / `normalize`）を適用しない。ただし結果セットの上限制御 `maxPerHost` / `maxResults` は常に適用し、`filtered.disabled: true` と各除外件数を記録する。HTML 変換時の `stripSelectors`（既定の除去要素と §4.2）は `--no-filter` でも適用する（安全性のため無効化する手段は提供しない）。

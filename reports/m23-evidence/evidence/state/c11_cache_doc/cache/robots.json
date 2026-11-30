@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "origin": "http://127.0.0.1:59775",
+      "fetched_at": "2026-11-29T09:44:52.679250929+00:00",
+      "robots": {
+        "groups": [
+          {
+            "agents": [
+              "*"
+            ],
+            "rules": [
+              {
+                "allow": false,
+                "pattern": "/disallowed"
+              }
+            ],
+            "crawl_delay_ms": null
+          }
+        ]
+      }
+    }
+  ]
+}

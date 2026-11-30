@@ -31,6 +31,28 @@ pub fn evaluate(
     secrets: &Secrets,
     tracking: &[String],
 ) -> Result<EngineCall, AppError> {
+    evaluate_with_preflight(clock, client, profile, def, ctx, secrets, tracking, || {
+        Ok(())
+    })
+}
+
+/// エンジンを評価する前に、各ネットワーク送信を確認する。
+///
+/// 抽出の再試行もそれぞれ個別の送信として preflight を通す。
+#[allow(clippy::too_many_arguments)] // mirrors `evaluate`; the final argument is the per-send quota gate
+pub fn evaluate_with_preflight<F>(
+    clock: &dyn crate::ports::Clock,
+    client: &dyn HttpClient,
+    profile: &NetworkProfile,
+    def: &EngineDef,
+    ctx: &TmplCtx,
+    secrets: &Secrets,
+    tracking: &[String],
+    mut preflight: F,
+) -> Result<EngineCall, AppError>
+where
+    F: FnMut() -> Result<(), AppError>,
+{
     let prepared = template::prepare(def, ctx, secrets)?;
     let url = crate::core::url::parse(&prepared.url)?;
 
@@ -41,13 +63,24 @@ pub fn evaluate(
         .iter()
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
+    // `Accept-Language` は設定 `search.language` を 1 か所で補完する
+    // （仕様 engine-definitions.md §3.2）。定義が明示した値を優先する。
+    if !request
+        .headers
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case("accept-language"))
+        && !ctx.locale.is_empty()
+    {
+        request
+            .headers
+            .push(("Accept-Language".to_string(), ctx.locale.clone()));
+    }
     request.body = prepared.body.as_ref().map(|b| b.clone().into_bytes());
     request.timeout_ms = prepared.timeout_ms;
-    request.secrets = secrets
-        .names()
-        .filter_map(|n| secrets.value_of(n))
-        .map(|s| s.to_string())
-        .collect();
+    let mut eval_secrets = crate::core::secret::redaction_list(secrets);
+    crate::core::secret::collect_engine_secrets(def, &mut eval_secrets);
+    crate::core::secret::collect_network_secrets(profile, &mut eval_secrets);
+    request.secrets = eval_secrets.clone();
 
     // 応答は得られたが抽出規則に 1 件も一致しない場合は、送出側の一時的な揺れ
     // （中継ページ・版面の一部違い）としてプロファイルの再試行方針に従い再送する。
@@ -61,6 +94,12 @@ pub fn evaluate(
     let mut last_error: Option<AppError> = None;
     // 再試行で出た警告は、成功・失敗のどちらでも失わずに呼び出し側へ渡す。
     let mut carried: Vec<Diagnostic> = Vec::new();
+    let requests = std::cell::Cell::new(0u32);
+    let mut before_send = || {
+        preflight()?;
+        requests.set(requests.get().saturating_add(1));
+        Ok(())
+    };
 
     for attempt in 0..attempts {
         if attempt > 0 {
@@ -71,25 +110,49 @@ pub fn evaluate(
         }
 
         let started = clock.monotonic_ns();
-        let response: HttpResponse = client.send_blocking(profile, &request)?;
+        let response: HttpResponse =
+            match client.send_blocking_with_preflight(profile, &request, &mut before_send) {
+                Ok(response) => response,
+                Err(error) => {
+                    return Err(if carried.is_empty() {
+                        error
+                    } else {
+                        error.warnings(carried)
+                    });
+                }
+            };
         let elapsed_ms = clock.monotonic_ns().saturating_sub(started) as u128 / 1_000_000;
 
         let (body, _had_errors) = decode(&response, def);
-        let mut outcome = extract::extract(&def.response, &body, &response.final_url, tracking)?;
+        let mut outcome = extract::extract(&def.response, &body, &response.final_url, tracking)
+            .map_err(|mut err| {
+                if let Some(detail) = &mut err.detail {
+                    *detail = crate::core::secret::redact_display_text(detail, &eval_secrets);
+                }
+                if carried.is_empty() {
+                    err
+                } else {
+                    err.warnings(carried.clone())
+                }
+            })?;
         if response.truncated {
             outcome.warnings.push(Diagnostic::new(
                 WarningCode::W3003,
-                "応答サイズの上限で打ち切った",
+                "truncated at the response size limit",
             ));
         }
         if outcome.hits.is_empty() && outcome.items_seen == 0 && !body.trim().is_empty() {
-            // 抽出規則が合っていない可能性（先頭 2048 文字のみ示す。本文は出さない）
-            let head: String = body.chars().take(2048).collect();
+            // 切り詰め前に JSON / form / HTTP ヘッダ行・既知の秘匿値を伏せてから先頭のみ示す。
+            let safe_body = crate::core::secret::redact_body(&body, &eval_secrets);
+            let head: String = safe_body.chars().take(2048).collect();
             carried.push(Diagnostic::new(
                 WarningCode::W4004,
-                format!("応答が想定形式と異なる可能性: {}", head.replace('\n', " ")),
+                format!(
+                    "the response may not match the expected shape: {}",
+                    head.replace(['\n', '\r'], " ")
+                ),
             ));
-            last_error = Some(unmatched_response_error(&body).warnings(carried.clone()));
+            last_error = Some(unmatched_response_error(&safe_body).warnings(carried.clone()));
             continue;
         }
 
@@ -106,7 +169,7 @@ pub fn evaluate(
             status: response.status,
             truncated: response.truncated,
             elapsed_ms,
-            requests: attempt + 1,
+            requests: requests.get(),
         });
     }
 
@@ -119,11 +182,11 @@ fn unmatched_response_error(body: &str) -> AppError {
     AppError::with_detail(
         ErrorCode::E4004,
         format!(
-            "抽出規則に一致する要素が 1 件も無かった（応答先頭: {}）",
+            "no element matched the extraction rules (response head: {})",
             short.replace(['\n', '\r'], " ")
         ),
     )
-    .hint("`engines test` で抽出規則を確認するか、時間を置いて再実行する")
+    .hint("check the extraction rules with `engines test`, or try again later")
 }
 
 fn decode(response: &HttpResponse, def: &EngineDef) -> (String, bool) {
@@ -238,5 +301,67 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err.code, ErrorCode::E4004);
+    }
+
+    #[test]
+    fn quota_preflight_runs_before_each_extraction_retry() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        struct CountingClient {
+            sends: AtomicUsize,
+        }
+        impl HttpClient for CountingClient {
+            fn send_blocking(
+                &self,
+                _profile: &NetworkProfile,
+                request: &HttpRequest,
+            ) -> Result<HttpResponse, AppError> {
+                self.sends.fetch_add(1, Ordering::SeqCst);
+                Ok(HttpResponse {
+                    status: 200,
+                    final_url: request.url.clone(),
+                    headers: vec![("content-type".into(), "text/html; charset=utf-8".into())],
+                    body: b"<p>nothing here</p>".to_vec(),
+                    truncated: false,
+                    redirects: 0,
+                })
+            }
+
+            fn describe(&self, profile: &NetworkProfile) -> String {
+                profile.id.clone()
+            }
+        }
+
+        let client = CountingClient {
+            sends: AtomicUsize::new(0),
+        };
+        let mut profile = NetworkProfile::default();
+        profile.retry.enabled = true;
+        profile.retry.max_attempts = 3;
+        let preflights = std::cell::Cell::new(0);
+        let error = evaluate_with_preflight(
+            &crate::ports::system::SystemClock::new(),
+            &client,
+            &profile,
+            &def(),
+            &TmplCtx::default(),
+            &Secrets::new(),
+            &[],
+            || {
+                let attempt = preflights.get() + 1;
+                preflights.set(attempt);
+                if attempt == 2 {
+                    Err(AppError::new(ErrorCode::E5005))
+                } else {
+                    Ok(())
+                }
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error.code, ErrorCode::E5005);
+        assert_eq!(preflights.get(), 2);
+        assert_eq!(client.sends.load(Ordering::SeqCst), 1);
+        assert_eq!(error.warnings.len(), 1);
     }
 }

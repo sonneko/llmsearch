@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "search": {
+    "engine": "probe",
+    "limit": 10,
+    "maxResults": 50
+  },
+  "network": "retry",
+  "filters": "open",
+  "quota": "default",
+  "cache": {
+    "enabled": true,
+    "ttlHours": 24,
+    "maxSizeMb": 512
+  },
+  "ui": {
+    "pageSize": 10,
+    "color": "never"
+  }
+}

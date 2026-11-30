@@ -1,0 +1,2 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+warning: W4001 discarded 1 results that could not be extracted (empty title / url)

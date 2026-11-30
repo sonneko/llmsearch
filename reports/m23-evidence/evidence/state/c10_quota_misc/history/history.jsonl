@@ -1,0 +1,4 @@
+{"id":"H1","at":"2026-11-29T09:44:52Z","session":"20261129-094452-1047","type":"search","engine":"stub","payload":{"query":"q1","page":1,"results":7,"filtered":0,"engine":"stub"}}
+{"id":"H2","at":"2026-11-29T09:44:52Z","session":"20261129-094452-1047","type":"search","engine":"stub","payload":{"query":"q2","page":1,"results":7,"filtered":0,"engine":"stub"}}
+{"id":"H3","at":"2026-11-29T09:44:52Z","session":"20261129-094452-1047","type":"search","engine":"stub","payload":{"query":"q3","page":1,"results":7,"filtered":0,"engine":"stub"}}
+{"id":"H4","at":"2026-11-29T09:44:52Z","session":"20261129-094452-1562","type":"search","engine":"stub","payload":{"query":"w","page":1,"results":7,"filtered":0,"engine":"stub"}}

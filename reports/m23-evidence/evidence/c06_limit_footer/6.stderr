@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E1004 invalid configuration value
+  detail: --limit = 0 (allowed range 1..=30)
+  hint: choose a value from 1 to 30 for `--limit`

@@ -128,6 +128,21 @@ impl SessionState {
         self.results.iter().map(|r| r.id).max().unwrap_or(0) + 1
     }
 
+    /// 選択された結果を「未取得」(`pendingSelections`) として記録する。
+    /// 仕様 session-state.md §2.1: 選択されたが未取得の検索結果。
+    pub fn mark_result_pending(&mut self, id: u32) {
+        let marker = format!("R{id}");
+        if !self.pending_selections.contains(&marker) {
+            self.pending_selections.push(marker);
+        }
+    }
+
+    /// 取得済みの結果を `pendingSelections` から除く。
+    pub fn clear_result_pending(&mut self, id: u32) {
+        let marker = format!("R{id}");
+        self.pending_selections.retain(|p| p != &marker);
+    }
+
     /// 次の文書識別子。
     pub fn next_document_id(&self) -> u32 {
         self.documents.iter().map(|d| d.id).max().unwrap_or(0) + 1
@@ -169,7 +184,7 @@ impl SessionState {
     /// 品質の要約（1 行）。
     pub fn summary_line(&self) -> String {
         format!(
-            "セッション {} / 検索 {} 回 / 結果 {} 件 / 文書 {} 件",
+            "session {} / {} searches / {} results / {} documents",
             self.session_id,
             self.queries.len(),
             self.results.len(),

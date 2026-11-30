@@ -1,0 +1,31 @@
+Search the web and print the results
+
+Usage: llmsearch search [OPTIONS] <QUERY>
+
+Arguments:
+  <QUERY>  
+
+Options:
+      --limit <LIMIT>       Results per page (1-30; defaults to `search.limit`)
+      --page <PAGE>         Page number (1-based, within the engine's configured result limit)
+                            [default: 1]
+      --json                Emit JSON Lines on stdout
+      --session <ID>        Resume an existing session (unknown IDs are rejected)
+      --engine <ID>         Use another search engine for this run (`id` or `id@variant`)
+      --language <TAG>      Set the language sent to the search engine (`search.language`)
+      --network <ID>        Use another network profile
+      --filters <ID>        Use another filter set
+      --quota <ID>          Use another quota policy
+      --no-filter           Disable the result and content filters
+      --no-cache            Do not read or write the cache
+      --refresh             Ignore the cache and fetch again
+      --config <PATH>       Use an explicit configuration file
+      --state-dir <PATH>    Use an explicit state directory
+      --engines-dir <PATH>  Additional engine definition directories (repeatable)
+      --no-color            Disable decorations
+      --color               Force ANSI color in text output, including when stdout is not a terminal
+                            (ignored with --json)
+      --quiet               Suppress progress and warning text (structured operation warnings remain
+                            in JSON)
+      --verbose             Add diagnostics to stderr
+  -h, --help                Print help

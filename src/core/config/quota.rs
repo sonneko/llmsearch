@@ -228,20 +228,26 @@ pub struct ExceedInfo {
     pub scope: &'static str,
     pub limit: u64,
     pub used: u64,
+    /// 要求された消費量（`quota check --amount` を含む）。
+    pub requested: u64,
     pub resets_at: Option<String>,
 }
 
 impl ExceedInfo {
     pub fn to_error(&self) -> AppError {
+        let projected = self.used.saturating_add(self.requested);
         let mut detail = format!(
-            "{}.{} = {}/{}",
+            "{}.{}: requested {}, used {}/{} (projected {}/{})",
             self.scope,
             self.metric.as_str(),
+            self.requested,
             self.used,
+            self.limit,
+            projected,
             self.limit
         );
         if let Some(at) = &self.resets_at {
-            detail.push_str(&format!("（リセット {at}）"));
+            detail.push_str(&format!(" (resets {at})"));
         }
         AppError::with_detail(ErrorCode::E5005, detail)
     }
@@ -251,7 +257,7 @@ impl ExceedInfo {
 pub fn check(
     policy: &QuotaPolicy,
     counters: &Counters,
-    session: &Usage,
+    session: Option<&Usage>,
     metric: Metric,
     amount: u64,
     now_local_date: chrono::NaiveDate,
@@ -261,12 +267,17 @@ pub fn check(
         return QuotaDecision::Allowed { warn: false };
     }
     let mut over: Option<ExceedInfo> = None;
+    // 上限超過（ただし 2 倍未満）の場合だけ警告付きで許可する。
+    // 上限未達のままで警告を出さない（Issue #61: 従来は `onExceed=warn` 時
+    // に `over == None` であっても常に `warn: true` を返していた）。
+    let mut warned = false;
 
     let test = |scope: &'static str,
                 limits: &Limits,
                 used: u64,
                 resets_at: Option<String>,
-                over: &mut Option<ExceedInfo>| {
+                over: &mut Option<ExceedInfo>,
+                warned: &mut bool| {
         if let Some(limit) = limits.get(metric) {
             let hard = match policy.on_exceed {
                 OnExceed::Stop => limit,
@@ -278,8 +289,13 @@ pub fn check(
                     scope,
                     limit,
                     used,
+                    requested: amount,
                     resets_at,
                 });
+            } else if matches!(policy.on_exceed, OnExceed::Warn)
+                && used.saturating_add(amount) > limit
+            {
+                *warned = true;
             }
         }
     };
@@ -294,20 +310,25 @@ pub fn check(
         counters.day.get(metric),
         Some(day_reset),
         &mut over,
+        &mut warned,
     );
-    test(
-        "session",
-        &policy.session,
-        session.get(metric),
-        None,
-        &mut over,
-    );
+    if let Some(session) = session {
+        test(
+            "session",
+            &policy.session,
+            session.get(metric),
+            None,
+            &mut over,
+            &mut warned,
+        );
+    }
     test(
         "total",
         &policy.total,
         counters.total.get(metric),
         None,
         &mut over,
+        &mut warned,
     );
 
     for w in policy.window.iter() {
@@ -333,20 +354,14 @@ pub fn check(
             None => (0, None),
         };
         let scope: &'static str = "window";
-        test(scope, &w.limits, used, resets, &mut over);
+        test(scope, &w.limits, used, resets, &mut over, &mut warned);
     }
 
     match over {
-        None => QuotaDecision::Allowed {
-            warn: matches!(policy.on_exceed, OnExceed::Warn),
-        },
+        None => QuotaDecision::Allowed { warn: warned },
         Some(info) => {
-            if matches!(policy.on_exceed, OnExceed::Warn) {
-                // 2 倍に達した場合のみ停止（check 内で hard 判定済み）
-                QuotaDecision::Exceeded(info)
-            } else {
-                QuotaDecision::Exceeded(info)
-            }
+            // `onExceed=warn` でも 2 倍に達した場合は停止（check 内で hard 判定済み）。
+            QuotaDecision::Exceeded(info)
         }
     }
 }
@@ -363,7 +378,7 @@ pub fn window_active(counter: &WindowCounter, now: chrono::DateTime<chrono::Utc>
 pub fn remaining(
     policy: &QuotaPolicy,
     counters: &Counters,
-    session: &Usage,
+    session: Option<&Usage>,
     now_utc: chrono::DateTime<chrono::Utc>,
     now_local_date: chrono::NaiveDate,
 ) -> Vec<MetricUsage> {
@@ -373,8 +388,17 @@ pub fn remaining(
         now_local_date.succ_opt().unwrap_or(now_local_date)
     );
     for metric in Metric::all() {
+        if let Some(session) = session
+            && let Some(limit) = policy.session.get(metric)
+        {
+            out.push(MetricUsage {
+                name: format!("session.{}", metric.as_str()),
+                used: session.get(metric),
+                limit: Some(limit),
+                resets_at: None,
+            });
+        }
         for (scope, limits, used, resets) in [
-            ("session", &policy.session, session.get(metric), None),
             (
                 "day",
                 &policy.day,
@@ -420,19 +444,19 @@ pub fn validate(policy: &QuotaPolicy) -> Vec<Check> {
     let mut out = Vec::new();
     if policy.schema_version != 2 {
         out.push(Check::Fail(format!(
-            "quotas.schemaVersion = {}（対応版は 2）",
+            "quotas.schemaVersion = {} (supported: 2)",
             policy.schema_version
         )));
     }
     for w in &policy.window {
         if w.minutes == 0 || w.minutes > 10080 {
             out.push(Check::Fail(format!(
-                "quotas.window.minutes = {}（許容範囲 1〜10080）",
+                "quotas.window.minutes = {} (allowed range 1..=10080)",
                 w.minutes
             )));
         }
         if w.limits.is_empty() {
-            out.push(Check::Warn("quotas.window に上限が 1 つも無い".into()));
+            out.push(Check::Warn("quotas.window has no limit".into()));
         }
     }
     if out.iter().all(|c| !c.is_fail()) && out.is_empty() {
@@ -462,12 +486,28 @@ mod tests {
         let mut counters = Counters::default();
         let session = Usage::default();
         assert!(matches!(
-            check(&policy, &counters, &session, Metric::Searches, 1, date, utc),
+            check(
+                &policy,
+                &counters,
+                Some(&session),
+                Metric::Searches,
+                1,
+                date,
+                utc
+            ),
             QuotaDecision::Allowed { .. }
         ));
         counters.day.searches = 2;
         assert!(matches!(
-            check(&policy, &counters, &session, Metric::Searches, 1, date, utc),
+            check(
+                &policy,
+                &counters,
+                Some(&session),
+                Metric::Searches,
+                1,
+                date,
+                utc
+            ),
             QuotaDecision::Exceeded(_)
         ));
     }
@@ -482,16 +522,79 @@ mod tests {
         policy.day.searches = Some(1);
         let mut counters = Counters::default();
         let session = Usage::default();
+        // 上限未達（0+1 <= 1）は警告なしで許可する（Issue #61）。
+        match check(
+            &policy,
+            &counters,
+            Some(&session),
+            Metric::Searches,
+            1,
+            date,
+            utc,
+        ) {
+            QuotaDecision::Allowed { warn } => assert!(!warn),
+            other => panic!("unexpected: {other:?}"),
+        }
+        // 上限超過・2 倍未満（1+1 > 1, <= 2）は警告付きで許可。
         counters.day.searches = 1;
-        match check(&policy, &counters, &session, Metric::Searches, 0, date, utc) {
+        match check(
+            &policy,
+            &counters,
+            Some(&session),
+            Metric::Searches,
+            1,
+            date,
+            utc,
+        ) {
             QuotaDecision::Allowed { warn } => assert!(warn),
             other => panic!("unexpected: {other:?}"),
         }
+        // 2 倍を超えたら（2+1 > 2）停止。
         counters.day.searches = 2;
         assert!(matches!(
-            check(&policy, &counters, &session, Metric::Searches, 1, date, utc),
+            check(
+                &policy,
+                &counters,
+                Some(&session),
+                Metric::Searches,
+                1,
+                date,
+                utc
+            ),
             QuotaDecision::Exceeded(_)
         ));
+    }
+
+    #[test]
+    fn exceed_detail_includes_requested_used_and_projected_amounts() {
+        let (date, utc) = now();
+        let policy = QuotaPolicy {
+            session: Limits {
+                searches: Some(50),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let counters = Counters::default();
+        let session = Usage {
+            searches: 1,
+            ..Default::default()
+        };
+        let QuotaDecision::Exceeded(info) = check(
+            &policy,
+            &counters,
+            Some(&session),
+            Metric::Searches,
+            51,
+            date,
+            utc,
+        ) else {
+            panic!("request should exceed the session limit");
+        };
+        let detail = info.to_error().detail.unwrap();
+        assert!(detail.contains("requested 51"));
+        assert!(detail.contains("used 1/50"));
+        assert!(detail.contains("projected 52/50"));
     }
 
     #[test]

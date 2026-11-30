@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use clap::Parser;
-use llmsearch::core::errors::{ErrorCode, Locale};
+use llmsearch::core::errors::ErrorCode;
 use llmsearch::ports::Env;
 use llmsearch::ui::{cli::Cli, commands, render::Renderer};
 use llmsearch::usecases::config::{Bootstrap, Origin, Resolved, build, describe, paths};
@@ -73,6 +73,11 @@ impl Env for TestEnv {
     fn config_home(&self) -> Option<PathBuf> {
         self.config_home.clone()
     }
+
+    /// 同梱アセットはリポジトリの `assets/` を使う（M11 の上方探索）。
+    fn current_dir(&self) -> Option<PathBuf> {
+        Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+    }
 }
 
 /// 組み立て結果一式。
@@ -124,14 +129,7 @@ fn context(env: TestEnv, extra_engines: Option<&str>, bootstrap: Bootstrap) -> C
 }
 
 fn renderer(ctx: &Ctx) -> Renderer {
-    Renderer::new(
-        false,
-        false,
-        Locale::Ja,
-        true,
-        100,
-        Arc::clone(&ctx.app.clock),
-    )
+    Renderer::new(false, false, true, 100, Arc::clone(&ctx.app.clock))
 }
 
 fn execute(ctx: &mut Ctx, args: &[&str]) {
@@ -388,6 +386,59 @@ fn quota_reset_requires_yes_and_records_nothing() {
         ctx.app.history.query(&Default::default()).unwrap().len(),
         count_before
     );
+}
+
+/// 未知の `--scope` は全消去にせず `E1004` で止める。
+#[test]
+fn quota_reset_rejects_unknown_scope() {
+    let dir = tempfile::tempdir().unwrap();
+    let env = TestEnv::new(&dir.path().join("state"), None);
+    let mut ctx = context(env, None, Bootstrap::default());
+
+    let html = support::duckduckgo_html(&[(1, "First", "https://one.example/a")]);
+    ctx.http
+        .route("html.duckduckgo.com", 200, "text/html", &html);
+    execute(&mut ctx, &["search", "first"]);
+    let before = ctx.app.guard().unwrap().counters().day.searches;
+    assert!(before > 0);
+
+    let cli =
+        Cli::try_parse_from(["llmsearch", "quota", "reset", "--scope", "bogus", "--yes"]).unwrap();
+    let r = renderer(&ctx);
+    let err = commands::run(
+        &mut ctx.app,
+        &r,
+        &ctx.resolved,
+        cli.command.as_ref().unwrap(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ErrorCode::E1004);
+
+    // 日次の消費量もセッションの消費量も残っている
+    let counters = ctx.app.counters.load().unwrap();
+    assert_eq!(counters.day.searches, before);
+    assert_eq!(counters.session.searches, before);
+}
+
+/// `--scope session` はセッション消費量だけを 0 にし、日次は残す。
+#[test]
+fn quota_reset_session_keeps_daily_count() {
+    let dir = tempfile::tempdir().unwrap();
+    let env = TestEnv::new(&dir.path().join("state"), None);
+    let mut ctx = context(env, None, Bootstrap::default());
+
+    let html = support::duckduckgo_html(&[(1, "First", "https://one.example/a")]);
+    ctx.http
+        .route("html.duckduckgo.com", 200, "text/html", &html);
+    execute(&mut ctx, &["search", "first"]);
+    let day_before = ctx.app.guard().unwrap().counters().day.searches;
+    assert!(day_before > 0);
+
+    execute(&mut ctx, &["quota", "reset", "--scope", "session", "--yes"]);
+
+    let counters = ctx.app.counters.load().unwrap();
+    assert_eq!(counters.session.searches, 0);
+    assert_eq!(counters.day.searches, day_before);
 }
 
 // ---------------------------------------------------------------------------

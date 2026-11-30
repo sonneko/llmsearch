@@ -1,0 +1,19 @@
+851359.67 S1 first prompt on stderr (banner on stderr)
+851359.69 S2 first display: 10 labels (R1..R10)
+851359.69 S3 next #1
+851362.84 S3 display after next #1: 10 labels
+851362.84 S3 next #2
+851365.84 S3 display after next #2: 10 labels
+851365.84 S3 next #3
+851368.84 S3 display after next #3: 10 labels
+851368.84 S3 next #4
+851371.85 S3 display after next #4: 10 labels
+851371.85 S4 edit prompt text: 'query: m21 reflow base' (on stderr)
+851374.70 S4 W4001=1 changed_query_msg=True labels_in_chunk=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+851377.69 S5 attempt number after a valid input: 1
+851377.70 S6 'h' -> help on stderr
+851377.70 S6 'n' on query screen -> invalid
+851383.70 S7 '!foo' -> searched
+851383.90 S8 fetch+outline: outline
+851384.10 S8 'D1:S2 S4' -> outline2 sections_shown=2
+851384.10 S9 exit code: 0

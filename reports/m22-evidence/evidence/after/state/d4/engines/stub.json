@@ -1,0 +1,42 @@
+{
+ "schemaVersion": 1,
+ "id": "stub",
+ "name": "M22 stub",
+ "enabled": true,
+ "tags": [
+  "test"
+ ],
+ "network": "stub",
+ "request": {
+  "method": "GET",
+  "url": "http://127.0.0.1:42411/search",
+  "query": {
+   "q": "{{query}}"
+  }
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href",
+    "transform": [
+     "absolutize"
+    ]
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "limits": {
+  "maxResults": 50,
+  "maxPageSize": 10,
+  "requiresApiKey": false
+ }
+}

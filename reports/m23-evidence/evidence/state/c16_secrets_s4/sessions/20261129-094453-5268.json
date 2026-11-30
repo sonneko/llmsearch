@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094453-5268",
+  "createdAt": "2026-11-29T09:44:53Z",
+  "updatedAt": "2026-11-29T09:44:53Z",
+  "queries": [
+    {
+      "query": "s",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:53.217976014+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "R",
+      "url": "http://127.0.0.1:59775/rd",
+      "site": "127.0.0.1",
+      "snippet": "r",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [
+    {
+      "id": 1,
+      "url": "http://127.0.0.1:59775/rd",
+      "finalUrl": "http://user:pass@127.0.0.1:59775/docuser",
+      "title": "Doc 1",
+      "fetchedAt": "2026-11-29T09:44:53.274994147+00:00",
+      "chars": 172,
+      "headings": 3,
+      "warnings": [
+        "main content detection failed; the whole body was converted",
+        "the body is shorter than 200 characters; the page may need JavaScript"
+      ],
+      "cacheKey": "46f8b0d12b03ce1a"
+    }
+  ],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "s",
+  "lastEngine": "stub"
+}

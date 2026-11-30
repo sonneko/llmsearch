@@ -8,7 +8,7 @@ use crate::core::config::quota::Counters;
 use crate::core::errors::{AppError, ErrorCode};
 use crate::core::model::DocumentMeta;
 use crate::core::session::SessionState;
-use crate::ports::state::{CounterStore, DocumentStore, SessionStore};
+use crate::ports::state::{CounterStore, DocumentStore, SearchCache, SessionStore};
 
 /// セッション JSON の保存・読み込み。
 pub struct FsSessionStore {
@@ -44,11 +44,11 @@ impl SessionStore for FsSessionStore {
                 Err(AppError::with_detail(
                     ErrorCode::E5001,
                     format!(
-                        "{} を読めない（{e}）。退避先: {}",
+                        "{} cannot be read ({e}). Moved to: {}",
                         path.display(),
                         moved
                             .map(|p| p.display().to_string())
-                            .unwrap_or_else(|| "（退避できず）".to_string())
+                            .unwrap_or_else(|| "(could not move it aside)".to_string())
                     ),
                 ))
             }
@@ -59,7 +59,7 @@ impl SessionStore for FsSessionStore {
         self.paths.ensure()?;
         let path = self.file(&session.session_id);
         let text = serde_json::to_vec_pretty(session)
-            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("直列化: {e}")))?;
+            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("serialization: {e}")))?;
         write_atomic(&path, &text)
     }
 
@@ -199,7 +199,7 @@ impl DocumentStore for FsDocumentStore {
             AppError::with_detail(ErrorCode::E5002, format!("{}: {e}", dir.display()))
         })?;
         let meta_text = serde_json::to_vec_pretty(meta)
-            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("直列化: {e}")))?;
+            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("serialization: {e}")))?;
         write_atomic(&dir.join("meta.json"), &meta_text)?;
         write_atomic(&dir.join("body.md"), markdown.as_bytes())?;
         // 上限を超えた分は古い文書から落とす
@@ -217,6 +217,59 @@ impl DocumentStore for FsDocumentStore {
 
     fn total_bytes(&self) -> Result<u64, AppError> {
         Ok(self.paths.total_bytes())
+    }
+}
+
+/// 検索結果キャッシュのファイル実装。
+///
+/// 文書キャッシュと同じ `documents/<key>/` 配下に `results.json` として
+/// 保存する（セッション状態のディレクトリ構成は変えない）。
+pub struct FsSearchCache {
+    paths: StatePaths,
+}
+
+impl FsSearchCache {
+    pub fn new(paths: StatePaths) -> Self {
+        Self { paths }
+    }
+
+    fn dir(&self, key: &str) -> PathBuf {
+        self.paths.documents().join(key)
+    }
+}
+
+impl SearchCache for FsSearchCache {
+    fn get(&self, key: &str) -> Result<Option<crate::core::search::CachedSearchResult>, AppError> {
+        let path = self.dir(key).join("results.json");
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let text = std::fs::read_to_string(&path).map_err(|e| {
+            AppError::with_detail(ErrorCode::E5002, format!("{}: {e}", path.display()))
+        })?;
+        // 破損したエントリはキャッシュミスとして扱う（破棄して再利用しない）。
+        match serde_json::from_str::<crate::core::search::CachedSearchResult>(&text) {
+            Ok(entry) => Ok(Some(entry)),
+            Err(_) => {
+                let _ = std::fs::remove_file(&path);
+                Ok(None)
+            }
+        }
+    }
+
+    fn put(
+        &self,
+        key: &str,
+        entry: &crate::core::search::CachedSearchResult,
+    ) -> Result<(), AppError> {
+        self.paths.ensure()?;
+        let dir = self.dir(key);
+        std::fs::create_dir_all(&dir).map_err(|e| {
+            AppError::with_detail(ErrorCode::E5002, format!("{}: {e}", dir.display()))
+        })?;
+        let text = serde_json::to_vec_pretty(entry)
+            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("serialization: {e}")))?;
+        write_atomic(&dir.join("results.json"), &text)
     }
 }
 
@@ -254,14 +307,14 @@ impl CounterStore for FsCounters {
     fn save(&self, counters: &Counters) -> Result<(), AppError> {
         self.paths.ensure()?;
         let text = serde_json::to_vec_pretty(counters)
-            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("直列化: {e}")))?;
+            .map_err(|e| AppError::with_detail(ErrorCode::E5002, format!("serialization: {e}")))?;
         write_atomic(&self.paths.counters_file(), &text)
     }
 
     fn reset(&self, scope: &str) -> Result<(), AppError> {
         let mut counters = self.load()?;
         match scope {
-            "session" => {}
+            "session" => counters.session = Default::default(),
             "day" => {
                 counters.day = Default::default();
                 counters.day_key.clear();
@@ -303,14 +356,22 @@ mod tests {
                 extractor: "density".to_string(),
                 warnings: Vec::new(),
                 cacheable: true,
+                ..Default::default()
             };
             store.put(&meta, "x".repeat(64).as_str()).unwrap();
         }
-        assert_eq!(store.evict_to_limit().unwrap(), 0, "上限 0 は無制限");
+        assert_eq!(
+            store.evict_to_limit().unwrap(),
+            0,
+            "a limit of 0 means unlimited"
+        );
 
         let bounded = FsDocumentStore::new(paths.clone()).with_max_bytes(1);
         let removed = bounded.evict_to_limit().unwrap();
-        assert_eq!(removed, 2, "上限超過時は全て削除される");
+        assert_eq!(
+            removed, 2,
+            "everything is removed when the limit is exceeded"
+        );
         assert_eq!(bounded.total_bytes().unwrap(), 0);
     }
 

@@ -1,0 +1,42 @@
+{
+ "schemaVersion": 1,
+ "id": "probe",
+ "name": "M22 probe",
+ "enabled": true,
+ "tags": [
+  "test"
+ ],
+ "network": "retry",
+ "request": {
+  "method": "GET",
+  "url": "http://127.0.0.1:54395/search",
+  "query": {
+   "q": "{{query}}"
+  }
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href",
+    "transform": [
+     "absolutize"
+    ]
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "limits": {
+  "maxResults": 50,
+  "maxPageSize": 10,
+  "requiresApiKey": false
+ }
+}

@@ -13,9 +13,7 @@ pub enum EventType {
     Outline,
     Read,
     Select,
-    Engine,
     Quota,
-    Config,
     Delete,
 }
 
@@ -29,9 +27,7 @@ impl EventType {
             EventType::Outline => "outline",
             EventType::Read => "read",
             EventType::Select => "select",
-            EventType::Engine => "engine",
             EventType::Quota => "quota",
-            EventType::Config => "config",
             EventType::Delete => "delete",
         }
     }
@@ -45,9 +41,7 @@ impl EventType {
             "outline" => EventType::Outline,
             "read" => EventType::Read,
             "select" => EventType::Select,
-            "engine" => EventType::Engine,
             "quota" => EventType::Quota,
-            "config" => EventType::Config,
             "delete" => EventType::Delete,
             _ => return None,
         })
@@ -131,31 +125,43 @@ impl HistoryEntry {
         let p = &self.payload;
         let get = |k: &str| p.get(k).and_then(|v| v.as_str()).unwrap_or("").to_string();
         match self.kind {
-            EventType::Search | EventType::Refine => {
+            EventType::Search => {
                 let q = get("query");
                 let n = p.get("results").and_then(|v| v.as_u64()).unwrap_or(0);
                 let dropped = p.get("filtered").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("{q}  {n} 件（除外 {dropped} 件）")
+                format!("{q}  {n} results ({dropped} filtered out)")
+            }
+            // refine のペイロードは `{query, previous}` であり `results` / `filtered`
+            // を持たない（実装 src/adapters/engine/search.rs）。従来この分岐が
+            // 存在しないキーを読み `0 results (0 filtered out)` を固定表示していた。
+            EventType::Refine => {
+                let q = get("query");
+                let prev = get("previous");
+                if prev.is_empty() {
+                    q
+                } else {
+                    format!("{q} (from {prev})")
+                }
             }
             EventType::Next => {
                 let n = p.get("added").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("+{n} 件")
+                format!("+{n} results")
             }
             EventType::Fetch => {
                 let url = get("url");
                 let chars = p.get("chars").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("{url}  ({chars} 字)")
+                format!("{url}  ({chars} chars)")
             }
             EventType::Outline => {
                 let n = p.get("headings").and_then(|v| v.as_u64()).unwrap_or(0);
                 let depth = p.get("depth").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("見出し {n} 件 (depth={depth})")
+                format!("{n} headings (depth={depth})")
             }
             EventType::Read => {
                 let sec = get("section");
                 let head = get("heading");
                 let chars = p.get("chars").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("{sec}  {head}  ({chars} 字)")
+                format!("{sec}  {head}  ({chars} chars)")
             }
             EventType::Select => p
                 .get("items")
@@ -167,21 +173,11 @@ impl HistoryEntry {
                         .join(",")
                 })
                 .unwrap_or_default(),
-            EventType::Engine => {
-                let id = get("engine");
-                let fb = p.get("fallback").and_then(|v| v.as_bool()).unwrap_or(false);
-                if fb {
-                    format!("{id}（フォールバック）")
-                } else {
-                    id
-                }
-            }
             EventType::Quota => get("note"),
-            EventType::Config => get("path"),
             EventType::Delete => {
                 let kind = get("target");
                 let n = p.get("count").and_then(|v| v.as_u64()).unwrap_or(0);
-                format!("{kind}  {n} 件")
+                format!("{kind}  {n} entries")
             }
         }
     }
@@ -243,21 +239,26 @@ impl Filter<'_> {
 
 /// Markdown へのエクスポート（本文は含めない）。
 pub fn export_markdown(entries: &[HistoryEntry]) -> String {
-    let mut out = String::new();
-    let mut current = String::new();
-    for e in entries {
-        if e.session != current {
-            if !current.is_empty() {
+    let mut out = String::from("# History\n\n");
+    let mut current: Option<String> = None;
+    for entry in entries {
+        if current.as_deref() != Some(entry.session.as_str()) {
+            if current.is_some() {
                 out.push('\n');
             }
-            current = e.session.clone();
-            out.push_str(&format!("## セッション {current}\n\n"));
+            current = Some(entry.session.clone());
+            let session = if entry.session.is_empty() {
+                "(no session)"
+            } else {
+                entry.session.as_str()
+            };
+            out.push_str(&format!("### session {session}\n\n"));
         }
         out.push_str(&format!(
             "- `{}` **{}** {}\n",
-            e.at,
-            e.kind.as_str(),
-            e.summary()
+            entry.at,
+            entry.kind.as_str(),
+            entry.summary()
         ));
     }
     out
@@ -283,9 +284,9 @@ mod tests {
     fn summarizes_search() {
         let e = entry(
             EventType::Search,
-            serde_json::json!({"query": "気候", "results": 7, "filtered": 5}),
+            serde_json::json!({"query": "climate", "results": 7, "filtered": 5}),
         );
-        assert_eq!(e.summary(), "気候  7 件（除外 5 件）");
+        assert_eq!(e.summary(), "climate  7 results (5 filtered out)");
         assert_eq!(e.at, "2026-11-07T05:00:00Z");
     }
 
@@ -293,10 +294,10 @@ mod tests {
     fn filter_matches_query_and_kind() {
         let e = entry(
             EventType::Read,
-            serde_json::json!({"section": "D1:S3", "heading": "適応"}),
+            serde_json::json!({"section": "D1:S3", "heading": "adaptation"}),
         );
         let ok = Filter {
-            query: Some("適応"),
+            query: Some("adaptation"),
             kind: Some(EventType::Read),
             session: None,
             engine: None,
@@ -305,7 +306,7 @@ mod tests {
         };
         assert!(ok.matches(&e));
         let ng = Filter {
-            query: Some("適応"),
+            query: Some("adaptation"),
             kind: Some(EventType::Search),
             session: None,
             engine: None,
@@ -319,7 +320,15 @@ mod tests {
     fn export_groups_by_session() {
         let e = entry(EventType::Search, serde_json::json!({"query": "q"}));
         let md = export_markdown(&[e]);
-        assert!(md.contains("## セッション s1"));
+        assert!(md.starts_with("# History\n\n### session s1"));
         assert!(md.contains("**search**"));
+    }
+
+    #[test]
+    fn export_labels_entries_without_a_session() {
+        let mut e = entry(EventType::Search, serde_json::json!({"query": "q"}));
+        e.session.clear();
+        let md = export_markdown(&[e]);
+        assert!(md.contains("### session (no session)"));
     }
 }

@@ -33,7 +33,7 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
 
 ## 1. 初期セットアップ
 
-### [HIST:MILESTONE:M0] 2026-10-19 プロジェクト初期セットアップ完了
+### [HIST:MILESTONE:M0] 2026-10-19 プロジェクト初期セットアップ完了 <a id="hist-milestone-m0"></a>
 [HIST-TAG: category=MILESTONE id=M0 topics=setup,template,docs]
 - リポジトリテンプレートの作成
 - ドキュメント管理規則の策定
@@ -104,7 +104,7 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
 - 方針: `core/extract/` に密度推定（段落数・テキスト密度・リンク密度）を純粋関数として実装し、外部クレートの挙動に依存しない。Markdown 化は `htmd` を用いる。
 - 影響: 抽出失敗の判定（`W3001` / `W3002`）を自前で行えるため、フォールバックの制御が明確になる。
 
-### [HIST:MILESTONE:M002] 2026-11-09 M2（コア実装）完了
+### [HIST:MILESTONE:M002] 2026-11-09 M2（コア実装）完了 <a id="hist-milestone-m002"></a>
 [HIST-TAG: category=MILESTONE id=M002 topics=implement,ports,core,adapters,usecases,ui,tests]
 
 - ポート（`REF:src/ports/`）→ `core`（純粋ロジック）→ アダプタ（HTTP・取得・設定・エンジン評価・状態保存）→ ユースケース → CLI・対話 UI の順に実装し、M2 の全項目を完了した。
@@ -132,7 +132,7 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
 - 却下案: 複数 OS・複数アーキテクチャのマトリクスビルドは、現時点で必要とされていないため見送った。追加する場合は同じワークフローに `strategy.matrix` を足すだけで済む。
 - 削除: 用途のない Pages デプロイ用ワークフロー（旧 `deploy.yml`）は誤って走る余地があるため削除した。
 
-### [HIST:MILESTONE:M003] 2026-11-09 M3・M4 完了と v0.1.0 の公開
+### [HIST:MILESTONE:M003] 2026-11-09 M3・M4 完了と v0.1.0 の公開 <a id="hist-milestone-m003"></a>
 [HIST-TAG: category=MILESTONE id=M003 topics=release,m3,m4,merge,tag,v0.1.0]
 
 - PR #1 を `main` へマージし、`v0.1.0` をタグ付けして公開した。成果物は `llmsearch-v0.1.0-x86_64-unknown-linux-gnu.tar.gz`（3.9 MiB）と SHA256。
@@ -276,3 +276,214 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
 - 決定: `<state.dir>/settings.json`, `<state.dir>/network/`, `<state.dir>/filters/`, `<state.dir>/quotas/`, `<state.dir>/engines/` に統一した（探索と書き出しの両方）。
 - 影響: 旧配置（`<state.dir>/config/settings.json`）に置いた利用者設定は読まれなくなる。`config init` が新しい位置へ雛形を書くため、移行は「`config show` の由来が `default` になっているキーを `config init` の雛形へ移す」手順になる。リリース前（v0.1.1 未満）の開発経緯内の変更であり、旧配置を読む互換コードは残さない（探索順を二重に持つと `config path` の表示が曖昧になるため）。
 - 検査: `REF:tests/m8.rs` の探索順・`config path`・`config init` の各ケースと実バイナリでの確認。
+
+### [HIST:SPEC-FIX:F015] 2026-11-19 `--json` の生テキスト経路を無くし、`refine` と対象解決を仕様へ戻す
+[HIST-TAG: category=SPEC-FIX id=F015 topics=json,refine,target,e5001,issues-4,issues-5,issues-7,issues-9]
+
+- 経緯: M5 で起票した #4 / #5 / #7 / #9 の多くは M6 までに直っており、 Issue 本文の現状記述は古くなっていた。M9 では現行コードと実バイナリで再監査し、残っていた差分だけを直した。
+- 対応（#4）: `Renderer::envelope()` が全イベントへ `v` / `event` / `session` / `at` を付け、`at` は `%Y-%m-%dT%H:%M:%SZ`。`done` / `error` にも付く。`refine` は `previousQuery` と `results[]` / `warnings[]` / `quota` を持ち、`outline` は `document` イベントを先に出す。`engines list` の `policy` は `first-wins`。
+- 対応（#5）: `history clear` と `history export --format markdown` に `--json` 分岐が無く生テキストを出していたため、`history` イベント（`removed` / `format`）を出すようにした。`quota reset` は `quota` イベント（`action` / `scope` / `policy` / `metrics`）を出す。`engines list` の `apiKey` は日本語の説明文から `not-required` / `configured` / `missing` の識別子へ変え、参照する環境変数名を `apiKeyEnvs` に分けた（テキスト表示は従来どおり日本語の見出しに変換する）。
+- 対応（#7）: 仕様に無い `--previous` を CLI から削除した。変更前の検索語は常にセッションの `last_query` とし、無ければ `E5001` と回復手順を返す。`search_uc::refine` が履歴に `refine` を残す。
+- 対応（#9）: 識別子指定でセッションが無い場合は `E5001`（暗黙作成しない）、セッション内に無い識別子は `E1006`、`next` のセッション無しも `E5001` と hint にする。仕様 `REF:docs/specifications/cli-interface.md` §3.2 を実装に合わせて書き分けた。
+- 検査: `REF:tests/m9.rs`（refine の履歴と `--previous` の拒否、対象解決の E5001 / E1006、封筒の `at`、`apiKey` の識別子、`history clear` / `quota reset` のイベント）。
+
+### [HIST:SPEC-FIX:F016] 2026-11-19 表示 URL の伏字化を 1 か所に集約する
+[HIST-TAG: category=SPEC-FIX id=F016 topics=secret,redaction,url,outline,read,issues-12]
+
+- 症状: 検索結果の一覧は `core::url::redact` を通していたが、`outline` / `read` の見出しヘッダと `[untrusted]` 行、`document` イベントの `url` / `finalUrl`、`content` イベントの `url` は生の URL を出していた。実バイナリで `https://one.example/token=SECRETVALUE1` がそのまま表示されることを確認した。`engines test` のテキスト（`--raw` 含む）も同様だった。
+- 対応: `src/ui/commands.rs` の `display_url()` を全表示経路の入口にした。`display_document()` は表示専用の複製を作り、URL と URL 由来のタイトル（`<title>` が無いページでは URL がタイトルになる）を伏せる。`read` の `S0` 見出しも同じ理由で伏せる。
+- 対応: `core::url::redact` にパス中の `名前=値` の伏字化を足した。クエリ名の一覧（`token` / `key` など）と同じ基準で判定し、パス全体は置換しない（無関係な語を巻き込まないため）。環境変数から解決した秘匿値は、クエリ名に依らず URL 文字列の一致で伏せる。
+- 対応: robots.txt の取得失敗理由（`E2006` の `details`）は `reqwest` のエラー文字列を含むため、`RobotsGate::with_secrets()` で受け取った秘匿値を `redact_text` で伏せてから `details` に入れる。
+- 設計判断: セッションに保持する取得用 URL は実体のまま（伏字化すると再取得できない）。伏字化は表示と JSON の境界だけで行う。
+- 検査: `REF:tests/m9.rs`（クエリ・パス・環境変数値の伏字化、無関係なパスの非変更）。
+
+### [HIST:DECISION:D031] 2026-11-19 エラー文言の言語は `Renderer` が決め、設定失敗時は `ui.locale` を先読みする
+[HIST-TAG: category=DECISION id=D031 topics=errors,locale,i18n,config,issues-23]
+
+- 背景: `AppError` の `Display` は `Locale::Ja` 固定で、`message()` / `hint()` は locale を受ける。`Renderer::error()` は `self.locale()` を使うため通常経路は正しいが、設定の読み込み・検証で失敗すると `App` が無く `app.locale()` を呼べず、`ui.locale=en` でも日本語で表示されていた（実バイナリで確認）。
+- 決定: `Display` は日本語固定のまま（`tests` とログの決定性を保つ）。利用者向けの文言は必ず `Renderer` か `err.message(app.locale())` を通す。`src/main.rs` は `build` の前に `config_uc::peek_locale()` で `ui.locale` だけを読み、`Renderer` に反映する。先読みの失敗は握りつぶし、本来のエラーを `build` が報告する。
+- 決定: `E2007`（応答サイズ超過）は初期リリースで発行しない。仕様 `REF:docs/specifications/errors.md` §2.2 に理由（打ち切り + `W3003` で継続する）を明記済みで、コードは将来の発行に備えて残す。
+- 検査: `REF:tests/m9.rs`（`message` / `hint` の locale 差）と実バイナリ（`ui.locale=en` での `E4002` / `E5001`）。
+
+### [HIST:DECISION:D032] 2026-11-19 ドキュメントのテンプレート残骸と実装と異なる記述を片付ける
+[HIST-TAG: category=DECISION id=D032 topics=docs,guide,readme,stale-path,issues-21]
+
+- 背景: `GUIDE.md` は「テンプレートの使い方」「応用パターン（大規模プロジェクト）」「よくある課題」などテンプレート配布元の説明を残したままだった。README 末尾も「このテンプレート自身は MIT」と書いていた。`docs/designs/context-assembly.md` には TypeScript 時代のパス（`src/core/outline/extract.ts` など）が 11 か所残っていた。
+- 決定: `GUIDE.md` の §7〜§9 をこのリポジトリの運用（ドキュメントの増やし方・エージェントへの指示・つまずいたときの対処）に置き換えた。`dependencies/` の移設手順は配布元の説明なので削った（実体は `REF:docs/developers.md` と `scripts/bootstrap-toolchain.sh` にある）。
+- 決定: 設計書のパスはすべて実装（`src/core/outline.rs` / `src/core/context.rs` / `src/ui/render.rs` など）へ直した。仕様に残っていた未実装機能（`--profile`、`--no-filter=all`、`read --heading`、`export --with-body`）は `REF:docs/plans.md#unplanned` に移し、仕様からは外した。
+- 決定: `--no-filter` は値なしの真偽フラグとし、既定の除去要素は常に残す（安全性のため無効化手段を提供しない）。設計書が `--no-filter=all` を実装済みのように書いていたのを直した。
+- 検査: `REF:docs/script/verify-docs.py`（見出し一致・状態行・REF の実在・SYNC 一致）と、`docs/designs/` に `.ts` パスが残っていないことの grep。
+
+### [HIST:DECISION:D033] 2026-11-19 表示言語を英語に固定し、エンジンへ送る言語を `search.language` に一本化する <a id="hist-decision-d033"></a>
+[HIST-TAG: category=DECISION id=D033 topics=i18n,locale,language,search-language,accept-language,ui-locale]
+
+- 背景: `ui.locale` は存在するのに実際のメッセージは日本語固定で、英語を頼んでも日本語が出ていた（M9 の監査で確認）。またエンジンへ送る言語は `defaults.locale`・ネットワークの `acceptLanguage`・各エンジン定義の直書きに散っており、同じ言語を 3 か所で別々に決めていた。
+- 決定: メッセージ（エラー・警告・検証・進捗・対話 UI）は常に英語とし、`Locale` 型・カタログ・`ui.locale`・`LLMSEARCH_UI_LOCALE`・`App::locale()` / `Renderer::set_locale()` / `peek_locale()` を削除した。`AppError` の `message()` / `hint()` は locale を取らない。
+- 決定: エンジンへ送る言語は `search.language`（既定 `en`、BCP 47）だけが決める。`--language` と `LLMSEARCH_SEARCH_LANGUAGE` で上書きでき、`Bootstrap.language` が `ensure_valid()` の前に設定値へ上書きする。値は `{{language}}`（主言語）/ `{{locale}}`（タグ全体）と、定義が `Accept-Language` を書いていない場合の補完ヘッダの 3 経路で同じものを使う。
+- 決定: `defaults.locale`・ネットワークの `acceptLanguage`・`ui.locale` は廃止し、残っていても実行を止めず `W1002` で 1 行告知する。`W1002` は `Resolved::checks` から `Resolved::warnings` へ写して開始前に stderr（`--json` では各イベントの `warnings`）へ届ける（それまで `unknown_key_warnings()` がどこからも呼ばれず、警告が出ていなかった）。
+- 決定: DuckDuckGo の `kl` は「地域と言語の固定対」しか取れないため同梱定義から外し、言語は `Accept-Language` で届ける。Brave は `search_lang={{language}}`、SearXNG は `language={{language}}` を定義側で持つ。
+- 検査: `REF:tests/m10.rs`（19 件。既定 `en`、`--language` の解決と `E1004`、`Accept-Language` とクエリの配線、定義側ヘッダの優先、廃止キーの `W1002` と実行継続、英語化）と `REF:tests/architecture.rs` の `no_japanese_in_source_literals` / `no_japanese_in_bundled_display_strings`。実バイナリで `--help` 37 画面、`E1001` / `E1002` / `E1004` / `E1007` / `E4002` / `E5001`、`config show` の 29 キー、旧 `ui.locale` / `acceptLanguage` の `W1002`、疑似 tty の対話メニュー、ローカル HTTP スタブで `--language ja` / `pt-BR` / `de` がクエリと `Accept-Language` の両方に届くことを確認。
+
+### [HIST:SPEC-FIX:F017] 2026-11-23 配布互換ゲートの `E1003` を、ステージの冪等化と埋め込み既定で直す <a id="hist-spec-fix-f017"></a>
+[HIST-TAG: category=SPEC-FIX id=F017 topics=distribution,assets,ci,e1003,embedded,idempotent,m11]
+
+- 症状: CI の Build & Distribution Compatibility が `error: E1003 cannot read configuration file / detail: network profile 'default' was not found` で失敗していた。M10 以前（run #47、develop `69e3161`）から同じ失敗で、M10 の変更とは無関係だった。
+- 特定: CI ランナーへ一時的な診断ステップを入れ、ステージ後の実ツリーを GitHub API のアノテーションで読んだ。`target/compatibility-package/assets/assets/network/default.json` にだけ実体があり、`assets/network` と `assets/config` は空だった。`find target` に**ビルド前から** `target/compatibility-package` が存在しており、`Swatinem/rust-cache` が `target/` ごと復元することが原因と判明。旧ステージ手順 `cp -R assets target/compatibility-package/assets` はコピー先が既にあると `assets/assets/` へ入れ子コピーする。
+- 特定（隠蔽）: 最後の砦が `env!("CARGO_MANIFEST_DIR")` だったため、ビルドした機械のソースパスが存在する CI ランナーでは検査をすり抜け、配布物だけで壊れていた。同一コミット 2f6a428 の push 回（success）と PR 回（failure）が 2 秒差で割れていたのもこれで説明できる。
+- 修正: `src/assets.rs` に同梱既定（network / filters / quotas / engines）を `include_str!` で埋め込み、資源の解決でファイルが見つからない ID だけ埋め込みへ落とす。`bundled_root` は「バイナリの隣の `assets/` → 作業ディレクトリから上方探索（`assets/config/settings.json` を条件に完全なアセットだけを拾う）」の 2 段にし、`CARGO_MANIFEST_DIR` 依存を外した（`Env::current_dir` を追加）。`config show` の `source` は埋め込み解決を `embedded` と表示する。
+- 修正（再発防止）: CI のステージを `rm -rf target/compatibility-package` してから行う冪等な手順にし、直後にステージ内容の完全性を検査するステップを足した。`scripts/check-release.sh` は「通常」「`assets/` 無し」「`assets/assets/` のみ（今回の事故形）」の 3 形態を検証する。
+- 検証: 旧バイナリに新ゲートを当てると入れ子形態で `E1003` を再現して失敗し、新バイナリでは 3 形態すべて成功（`config show` は `default (embedded)`）。`tests/m11.rs` 7 件、全 17 スイート緑、`cargo clippy --all-targets -- -D warnings` 警告ゼロ。
+
+### [HIST:MILESTONE:M005] 2026-11-14 M5（使いやすさと安全性）完了 <a id="hist-milestone-m005"></a>
+[HIST-TAG: category=MILESTONE id=M005 topics=m5,issues,usability,safety,proxy,glibc]
+
+- 作業範囲: Rust 搬入、build/test、`doctor`、エンジン `--dry-run` による現状確認（実検索なし）から始め、仕様・設計・コードの照合を GitHub Issues #4〜#25 と #27 に記録した。
+- 修正: 主要 JSON の共通フィールド・`document`・`warnings`・`quota.metrics`（#4 一部）、CLI の limit/depth の設定値・子節除外・`refine` の履歴・`--session`（#6/#7 一部/#8/#24）、未知エンジンと method/encoding の検証・本文マーカーの無害化（#10/#16）、プロキシ適用・認証・`noProxy` のローカル回帰試験（#14）、Ubuntu 22.04 基準ビルドと glibc 互換性ゲート（#25）、隔離試験で見つかった `assets` 梱包とビルド元パス依存（#27）。
+- 未対応として残したもの: JSON 全コマンド統一・robots・クォータ計測変更・リダイレクト・設定探索順などは Issues に残した。仕様の機能削除と安全方針の変更は行わない。#9 は対象不存在時の `E5001` とエラーカタログの `E1006` が矛盾するため未修正、#7 の検索結果別スロット保存と #22 の merge 統合は未対応であることをコードで確認した。
+- 成果物: develop 向け Ready PR #26（マージは進行役）。
+
+### [HIST:MILESTONE:M006] 2026-11-14 M6（実運用と仕様同期）完了 <a id="hist-milestone-m006"></a>
+[HIST-TAG: category=MILESTONE id=M006 topics=m6,ca-roots,e4004,json,refine,redaction,docs]
+
+- 作業範囲: PR #26 で `Closes` した Issue #6 / #8 / #10 / #14 / #16 / #24 / #25 / #27 を develop 上で実機確認し、手動でクローズした。
+- 修正: システム CA ルートの参照（`REF:src/adapters/tls.rs`。`tls.caFile` が最優先で、TLS を検証するときだけ読む）、抽出結果 0 件の応答に対する再試行と `W4004` / `E4004` の整備（`REF:src/adapters/engine/eval.rs`）、`--json` イベントの共通枠と全サブコマンドの JSON 化（#4/#5）、`refine` の `previousQuery` と履歴記録（#7）、セッション不在時の識別子解決を `E5001` に統一（#9）、秘匿情報の伏字化（#12）、README のテンプレート残骸の除去とクォータ既定値の仕様同期・未実装機能の `REF:docs/plans.md#unplanned` への移動（#21）、`AppError::hint` の活用と `E2007` の扱いの明記（#23）。
+- 決定: プロファイルに `proxy` を文字列で指定したときに環境変数 `NO_PROXY` を参照しない件は、挙動を変えず仕様・設計に明記した。
+- 未対応: #11 / #13 / #15 / #17〜#20 / #22（M6 の範囲外）。
+- 成果物: develop 向け PR #28。
+
+### [HIST:MILESTONE:M007] 2026-11-18 M7（取得の作法と計測）完了 <a id="hist-milestone-m007"></a>
+[HIST-TAG: category=MILESTONE id=M007 topics=m7,robots,retry-after,redirect,quota-accounting]
+
+- #13: robots.txt の強制。`REF:src/core/robots.rs` の純粋ロジックに呼び出し元を付け、本文取得の前にオリジン単位で判定して `E2006` を返す（`REF:src/adapters/robots.rs`）。判定結果は `<state-dir>/cache/robots.json` に `ttlMinutes` で保持し、取得失敗は `onError` に従う。
+- #15: `Retry-After` の解釈（`REF:src/core/retry.rs`。秒数と HTTP 日付）と再試行待機への反映。`maxBackoffMs` を超える待機は `E4003` で打ち切る。
+- #17: `redirectPolicy` の 3xx 処理。`never` は `E2003`、`manual` は `Location` を解決して返し、`follow` で追いきれない 3xx は `E2004`。`maxRedirects = 0` は HTML 中継ページも追わない。
+- #18: クォータ消費の訂正。`fetch` は `fetches` のみ（`chars` は `read` だけ）、`results` はフィルタ前の件数、フォールバックと同一エンジン内の再送は試行ごとに `searches` を消費し、操作全体が失敗した場合は消費しない。
+- 副次修正: 再試行判定が詳細文の状態番号解析に依存していた不具合を直した（`AppError::status`。`Retry-After` が付く応答が再試行されなかった）。
+- 検査: `REF:tests/m7.rs`（ローカル TCP サーバと偽 HTTP のみ。外部ネットワークは使わない）。未対応: #11 / #19 / #20 / #22。成果物: PR #30。
+
+### [HIST:MILESTONE:M008] 2026-11-19 M8（設定・監査・統合の適合）完了 <a id="hist-milestone-m008"></a>
+[HIST-TAG: category=MILESTONE id=M008 topics=m8,config-quota-merge,config-show,quota-reset,exploration-order,merge]
+
+- #11: `config show` を全キーの由来表示（`argv` / `env` / `file` / `default`）へ拡張し、`config path` に存在しない候補を含む探索先一覧を出し、`config init` で `settings.json` / `network/default.json` / `filters/default.json` / `quotas/default.json` の 4 ファイルを書き出す。
+- #19: `quota reset` を履歴（`EventType::Quota`）へ記録する。範囲・ポリシー ID・リセット前後の消費量を残し、記録失敗でも解除は巻き戻さない。
+- #20: 設定探索順を「状態ディレクトリ → 利用者設定ディレクトリ」の順（後勝ちの畳み込みで前者が強い）へ直し、`LLMSEARCH_CONFIG` を実装する。環境変数表を実装に合わせて仕様へ反映し、解釈できない値は `E1004` とする。
+- #22: `search.merge=true` のとき `search.engines` の全エンジンへ逐次送信し、`merge_round_robin` で交互に統合する。`W4005` の重複除去件数と `engine` 付与、送信回数分のクォータ消費を行う。
+- 検査: `REF:tests/m8.rs`（4 件の Issue に対応する 9 ケース）。成果物: PR #31。
+
+### [HIST:MILESTONE:M009] 2026-11-19 M9（JSON・秘匿情報・ドキュメントの総点検）完了 <a id="hist-milestone-m009"></a>
+[HIST-TAG: category=MILESTONE id=M009 topics=m9,json,redaction,docs,exit-codes]
+
+- #4: `--json` の共通フィールドを全イベントへ揃える。`done` / `error` にも `session` / `at` を付け、`at` は `YYYY-MM-DDTHH:MM:SSZ`、`refine` に `previousQuery`、`outline` の前に `document` イベント、検索・文書系イベントに `warnings[]`、`engines` の `policy` は安定した識別子。
+- #5: `--json` 指定時に `engines show/test`・`network/filters show`・`config *`・`quota *`・`history export/clear` が生テキストを出さず、イベントと `done` を出す。
+- #7: `refine` は直前のクエリを `previousQuery` として扱い、`search_uc::refine` で履歴に `refine` を残す。仕様に無い `--previous` を削除する（検索結果の別スロット保存は未対応のまま）。
+- #9: セッション無しで識別子を指定した場合は `E5001`（暗黙作成なし）、セッション内に無い識別子は `E1006`、`next` のセッション無しも `E5001` と hint にする。
+- #12: 検索結果・文書の表示 URL を `display_url` で一元的に伏字化する。エラー `details`（送信・robots）も伏字化する。
+- #21 / #23: README のクォータ記述と `GUIDE.md` のテンプレート残骸、設計書の TypeScript 時代のパスを実装に合わせ、未実装機能は `REF:docs/plans.md#unplanned` へ移した。`E2007` を発行しない理由を仕様に明記した。
+- 検査: `REF:tests/m9.rs`。成果物: PR #32。
+
+### [HIST:DECISION:D034] 2026-11-24 M12 で docs とソースを総点検し、未実装の仕様を実装に合わせる <a id="hist-decision-d034"></a>
+[HIST-TAG: category=DECISION id=D034 topics=m12,docs,source,sync,refactor,guide,unused-code]
+
+- 背景: 「落ち着いたタイミングで docs とソースをリファクタリングし、同期を網羅チェックし、肥大化したドキュメントを整理する」という共通指示にもとづき、仕様書 15 本・設計書 15 本・補助文書をソースと突き合わせ直した。Issue #4 / #5 / #7 / #9 / #12 / #21 / #23 の現状も実バイナリで再測した。
+- 決定: 未実装の機能は仕様から外し `REF:docs/plans.md#unplanned` へ移した。対象は (1) `session.ttlDays` の期限切れ自動削除と `session.maxSessions` の件数上限削除、(2) セッション削除コマンド、(3) `minSectionChars` / `dropEmptySections` / `maxHeadingDepth` のアウトライン適用（`filter.content` と `context` の双方）、(4) 残量 20% 未満の注記、(5) `Ctrl+C` の捕捉と終了コード `130`、(6) `!<n>` による検索語の再利用、(7) `W5004` の発行、(8) `quota.resetsAt` の RFC 3339 化、(9) `refine` の別スロット保存。
+- 決定: 実装に合わせて直した記述は次のとおり。`cache.ttl` → `cache.ttlHours`、`session.ttl` → `session.ttlDays`、`context.max_chars` → `context.maxChars`、`state.home` → `state.dir`（解決は `--state-dir` → `LLMSEARCH_STATE_DIR` → `state.dir` → プラットフォーム既定）、`engines list --resolved` の削除、`config explain` の例の環境変数名を `LLMSEARCH_CONTEXT_MAX_CHARS` に修正、対話メニューの表示を実際の英語文言に修正（`1) Quit` / `showing: 1-7`）、`details` の `--verbose` 依存を削除、`quota` の例を `YYYY-MM-DDT00:00 local` に統一、`history clear` は `--yes` 必須で `delete` レコードを 1 件残すと明記、`session-state` §3.2 のディレクトリ構成に `counters.json` と `network/` 等を追加、`cli-interface` §1.3 に `--color` を追加。
+- 決定: `docs/designs/` の実在しないパスを実装へ直した（`tests/contract/*`、`tests/support/fake_http.rs`、`tests/unit/search_order.rs`、`scripts/record_fixtures.sh`、`src/ui/render/color.rs`、`src/ui/cli/commands/`、`adapters/state/fs_*.rs` など）。`docs/designs/errors.md` の警告発行箇所の表も実際のファイルへ揃え、`W5004` は発行しないと明記した。
+- 決定: `GUIDE.md`（358 行）を削除した。固有情報（`verify-docs.py` の rule 一覧、ドキュメントを増やす手順、作業サイクル、セッション引き継ぎ、PR テンプレート、CI の変更フィルタ・Draft PR・コンカレンシー）は `REF:docs/developers.md` の §4.2 / §5.1〜§5.4 / §6 へ統合し、README の参照先も差し替えた。
+- 決定: 未使用コード `HistoryStore::skipped_lines` と `JsonlHistory::skipped` を削除した。`W5004` を発行する実装（挙動追加）は行わず、不正行は黙って読み飛ばす。`E2007` は仕様どおり「初期リリースでは発行しない」ため定義を残す。
+- 整理: `docs/plans.md` §2 の完了マイルストーン詳細を `REF:docs/history.md` の `MILESTONE:M005`〜`M009` へ移し、`plans.md` は要約とアンカーだけにした（設計書の `状態:` 行が参照するアンカーは維持）。あわせて `docs/designs/configuration.md` §1.1 の重複段落を削除した。
+- 検査: `python3 docs/script/verify-docs.py`、`bash scripts/verify.sh --quick`、`cargo test --locked --all-targets`、`cargo clippy --all-targets -- -D warnings`、実バイナリでの再測（`--help` 全画面、`config show` / `config explain` / `quota show` / `quota check` / `history` / `history export` / `engines show --raw` / `engines test` / 対話メニュー、ローカル HTTP スタブでの検索・outline・read・秘匿値の伏字化）。
+
+### [HIST:MILESTONE:M010] 2026-11-23 M10（CLI の全英語化とエンジン言語の一本化）完了（補記） <a id="hist-milestone-m010"></a>
+[HIST-TAG: category=MILESTONE id=M010 topics=m10,english,ui-locale,search-language,pr-34]
+
+- 背景: M23（M023）のトップレベル文書状態復元で、履歴ログに M10 の `MILESTONE` 記録が未追記だったため補記する。
+- 対応内容: 実効しない `ui.locale` 設定を削除し CLI メッセージを全英語化。エンジンの検索言語を指定する `search.language` 設定と `--language` フラグを追加した（PR #34）。
+
+### [HIST:MILESTONE:M011] 2026-11-23 M11（配布互換ゲートの `E1003` 修正）完了（補記） <a id="hist-milestone-m011"></a>
+[HIST-TAG: category=MILESTONE id=M011 topics=m11,release-gate,assets,embedded-defaults,pr-35]
+
+- 背景: M23（M023）のトップレベル文書状態復元で、履歴ログに M11 の `MILESTONE` 記録が未追記だったため補記する。
+- 対応内容: CI の `assets/` ステージ手順を冪等化して入れ子（`assets/assets/`）による `E1003` を解消し、埋め込み既定と `bundled_root` の 2 段探索により同梱既定の解決を配布配置への依存から切り離した（PR #35）。`REF:tests/m11.rs` で回帰固定。
+
+### [HIST:MILESTONE:M012] 2026-11-24 M12（ドキュメントとソースのリファクタリング・同期の網羅チェック）完了（補記） <a id="hist-milestone-m012"></a>
+[HIST-TAG: category=MILESTONE id=M012 topics=m12,docs,spec-triage,guide,unused-code,pr-36]
+
+- 背景: M23（M023）のトップレベル文書状態復元で、履歴ログに M12 の `MILESTONE` 記録が未追記だったため補記する。
+- 対応内容: docs 全 31 本の総点検。実バイナリで Issue #4/#5/#7/#9/#12/#21/#23 を再測し食い違い 20 件を一覧化、仕様変更案をユーザー承認（2026-11-23）のうえ同期。未実装仕様を unplanned へ移管、`GUIDE.md` を削除して `REF:docs/developers.md` へ統合、未使用コード（`W5004` 発行ループ）を削除、plans.md の完了マイルストーン詳細を履歴ログへ移した（PR #36）。
+
+### [HIST:MILESTONE:M014] 2026-11-25 M13〜M14（実機監査 Issue #37〜#44 の一括修正）完了（補記） <a id="hist-milestone-m014"></a>
+[HIST-TAG: category=MILESTONE id=M014 topics=m13,m14,paging,session,quota,doctor,cli,pr-45]
+
+- 背景: M18 の同期監査で M13（Issue #37〜#44 起票）および M14（PR #45 マージ済み）のマイルストーン記録が `docs/history.md` に欠落していたため追記する。
+- 対応内容: 次ページ・`--page` の結果識別子整合（#37）、ページ位置と `--limit`・`maxPerHost` 集計（#38）、未知 `--session` の拒否と直近セッション再開（#39）、`<state.dir>/settings.json` 探索と `doctor --no-network` 等の整理（#40）、エラー detail/hint 改善と `lastEngine` 継承（#41）、フッタ・`next` 履歴・トップレベル `engine`・フィルタ camelCase 正規化（#42）、`sessionKey` 維持（#43）、`quota check`・`--color` `W1001` 等の表示改善（#44）を実装し、`REF:tests/m14.rs` で回帰固定した（PR #45）。
+- 追記（M23）: M21 コミット時の環境再プロビジョニングで本エントリが誤削除されたため、M23（M023）で原文を復元。
+
+### [HIST:MILESTONE:M015] 2026-11-25 M15（M5 棚卸し残課題 Issue #4/#5/#7/#9/#12/#21/#23 の再監査・回帰固定）完了（補記） <a id="hist-milestone-m015"></a>
+[HIST-TAG: category=MILESTONE id=M015 topics=m15,json,warnings,redaction,history,dry-run,pr-46]
+
+- 背景: M18 の同期監査で M15（PR #46 マージ済み）の `MILESTONE` 記録が `docs/history.md` に未追記だったため補記する。
+- 対応内容: 設定解決時・操作中（`Reporter::warn`）の警告を `--quiet` 時も含め JSON イベントへ伝播し、管理系全サブコマンドの `--json` 封筒化、履歴追記・出力および `engines test --dry-run` の秘匿化を補完して `REF:tests/m15.rs` で実プロセス回帰を固定した（PR #46）。
+- 追記（M23）: M21 コミット時の環境再プロビジョニングで本エントリが誤削除されたため、M23（M023）で原文を復元。
+
+### [HIST:MILESTONE:M016] 2026-11-26 M16（実環境検証フォローアップ #47 / #48）完了（補記） <a id="hist-milestone-m016"></a>
+[HIST-TAG: category=MILESTONE id=M016 topics=m16,refine,w4001,untrusted,json,pr-49]
+
+- 背景: M18 の同期監査で M16（PR #49 マージ済み）の `MILESTONE` 記録が `docs/history.md` に未追記だったため補記する。
+- 対応内容: 同一検索語での `refine` 実行時に自己矛盾する変更通知 `W4001` を抑止（#47）し、JSON の `document` / `content` イベントへ明示的な非信頼境界 `untrusted: true` を追加（#48）。`REF:tests/m16.rs` と `REF:reports/m16-validation.md` で記録した（PR #49）。
+- 追記（M23）: M21 コミット時の環境再プロビジョニングで本エントリが誤削除されたため、M23（M023）で原文を復元。
+
+### [HIST:MILESTONE:M017] 2026-11-26 M17（M5 秘匿機能のローカルスタブ検証と修正）実装完了 <a id="hist-milestone-m017"></a>
+[HIST-TAG: category=MILESTONE id=M017 topics=m17,redaction,userinfo,headers,json-body,form-body,robots]
+
+- 背景: Muse のローカル検証（`develop` `5db4708`、2026-11-26）で未確認だった G1（URL userinfo 成功系を含む秘匿）と G2（ヘッダ・JSON body・form body の秘匿と過剰マスク有無）を `127.0.0.1` ループバック HTTP スタブと実バイナリで網羅検証した（外部サイトへの接続なし）。
+- 起票と修正:
+  - #50（G1）: `W4006` のクエリ埋込 URL 再帰秘匿化（`REF:src/core/url.rs`）、構文エラー・未展開テンプレート・非 HTTP スキーム URL の `userinfo@` / 秘匿引数マスク（`REF:src/core/secret.rs`）、`RobotsGate` `E2006` 相対パス秘匿引数のマスク（`REF:src/adapters/robots.rs`）、および `markdown::absolutize` での基底 URL 認証情報除去（`REF:src/core/markdown.rs`）。
+  - #51（G2）: `REF:src/adapters/engine/eval.rs` での切り詰め前 `redact_body` 適用、JSON body・form body（非秘匿セグメントの `{{query}}` 等は無変換保持）・HTTP ヘッダ行・埋込断片の秘匿化、`Content-Type` / `Retry-After` の秘匿ヘッダパラメータマスク、エンジン定義・ネットワークプロファイルを含む `App::redaction_list` 統一、`engines::describe` 要約 URL 秘匿化、`filters show` への `redact_json` 適用。
+- 検証: `REF:tests/m17.rs`（4 本の実プロセス回帰スイート）および `REF:reports/m17-validation.md`。
+- 追記（M23）: M21 コミット時の環境再プロビジョニングで本エントリが誤削除されたため、M23（M023）で原文を復元。
+
+### [HIST:MILESTONE:M018] 2026-11-26 M18（ゼロ前提の全量ドキュメント・ソース同期監査）完了 <a id="hist-milestone-m018"></a>
+[HIST-TAG: category=MILESTONE id=M018 topics=m18,audit,docs,sync,designs,specifications,issues-53-64]
+
+- 背景: M17（PR #52）マージ後の `develop`（`0326c1a`）を対象に、過去の監査結果を前提とせず全仕様書 15 本・全設計書 15 本・トップレベル文書（`REF:README.md`・`REF:docs/developers.md`・`REF:docs/plans.md`・`REF:docs/handoff.md`・`REF:docs/history.md`）と `src/`・`tests/`・`assets/`・`scripts/`・`build.rs`・CI ワークフローを全行照合し、`127.0.0.1` ループバック HTTP スタブ＋実バイナリ実行で全項目を実証した（外部サイト接続ゼロ）。
+- 起票 Issue（#53〜#64）:
+  - 文書同期（M18 で解消）: #53（トップレベル文書の誤記・カスタムエンジン JSON 例・M14〜M17 記録漏れ・仕様書内の生注記／他ファイル参照）、#54（全 15 設計書の架空モジュールパス・存在しない型名・古い実装説明の是正）、および #64 のイベント対応表同期分。
+  - M19 実装・仕様課題（`src/` 無変更で継続追跡）: #55（`cache.searchResults` 未実装・非対話 `titleChars`/`snippetChars` 未適用・未接続フィールド群）、#56（未発行エラーコード 5 件・`W4002` 引数逆転・`doctor` の GET 送信と `rustc rustc` 重複表記）、#57（`request.encoding` 破棄・`enabled=false` 無視・`request.body` 変数未検証・`{{apiKey}}` 未配線）、#58（HTTP `401` の `E2003` 化・`403` 無条件再試行・相対 URL 自動解決・URL クエリ秘匿の部分一致誤爆・`refine` 空白比較）、#59（`network`/`filters` の埋め込み既定・`--state-dir` 非対応・起動時検証スルー・`schemaVersion` 未検査）、#60（文書キャッシュ無効化無視・`~~~` フェンス閉じ誤り・`#hashtag` 見出し誤認・画像 `alt` 保持・`read` オプション無視）、#61（`onExceed="warn"` の常時誤警告・`quota check --kind` 値域・`quota reset` 空セッション ID）、#62（`history clear` の `--before` 無視による全件消去・削除件数 0 固定・`export` 200 件上限と Markdown 秘匿漏れ・永続化パス差分）、#63（対話モード `stdout` 出力違反・ページ送り無視・`4) Edit the query` 挙動）、#64 の `omittedChildren` 出力漏れ。
+- 検証と記録: `REF:reports/m18-validation.md`、`python3 docs/script/verify-docs.py`、`bash scripts/verify.sh --quick`。
+- 追記（M23）: M21 コミット時の環境再プロビジョニングで本エントリが誤削除されたため、M23（M023）で原文を復元。
+
+### [HIST:MILESTONE:M019] 2026-11-28 M19（監査指摘の実装修正 P0: Issue #62）完了 <a id="hist-milestone-m019"></a>
+[HIST-TAG: category=MILESTONE id=M019 topics=m19,history,clear,state-dir,session-isolation,refine,pr-66]
+
+- 背景: M18 監査が確定した実装修正バックログの第 1 工程（P0 の #62）。バックログ全体と分割の経緯は `REF:docs/plans.md#m19-audit-remediation`。
+- 対応内容: `history clear` の `--before` 無視による全件消去と削除件数 0 固定の修正、`Refine` 履歴エントリの変更前のクエリ付き要約、セッションごとの状態ディレクトリ構造・隔離ファイル名・永続化パスの仕様適合（PR #66）。
+- 検証: `REF:reports/m19-validation.md` と `REF:reports/m19-evidence/` に BEFORE/AFTER ループバック証拠。品質ゲートは `REF:scripts/verify.sh --quick`。
+
+### [HIST:MILESTONE:M020] 2026-11-28 M20（監査指摘の実装修正 II: P1 の Issue #57〜#60）完了 <a id="hist-milestone-m020"></a>
+[HIST-TAG: category=MILESTONE id=M020 topics=m20,engine-definitions,http,network,config,document,cache,context,pr-67]
+
+- 背景: M18 監査が確定した実装修正バックログの第 2 工程（P1 の #57〜#60）。バックログ全体と分割の経緯は `REF:docs/plans.md#m19-audit-remediation`。
+- 対応内容: `request.encoding` のリスペクト・`enabled=false` のスキップ・`request.body` 変数の送信前検証（#57）、HTTP `401` のエラー分類・`403` 再試行・`onError` 混同・相対 URL 自動解決・秘匿の部分一致誤爆（#58）、`network` / `filters` の埋め込み既定・`--state-dir` 対応・起動時検証・`config validate` 範囲（#59）、文書キャッシュ無効化・`~~~` フェンス閉じ・ATX 見出し誤認・`read` オプション（#60）（PR #67）。
+- 検証: `REF:reports/m20-validation.md` と `REF:reports/m20-evidence/` に BEFORE/AFTER ループバック証拠。品質ゲートは `REF:scripts/verify.sh --quick`。
+
+### [HIST:MILESTONE:M021] 2026-11-29 M21（監査指摘の実装修正 III: P2 の Issue #55/#61/#63）完了 <a id="hist-milestone-m021"></a>
+[HIST-TAG: category=MILESTONE id=M021 topics=m21,search-cache,settings,quota,interactive,json,pr-68]
+
+- 背景: M18 監査が確定した実装修正バックログの第 3 工程（P2 の #55/#61/#63）。バックログ全体と分割の経緯は `REF:docs/plans.md#m19-audit-remediation`。
+- 対応内容: `cache.searchResults` 検索結果キャッシュ・title/snippet の切り詰め・`minIntervalMs`・`document.extractMode` と `--extract-mode`・`omittedChildren` 出力・`pendingSelections`（#55）、`onExceed="warn"` の警告条件（使用量+要求量 > 上限）・`quota check --kind read`・`quota reset` の最新セッション再開（#61）、対話モードの chrome を stderr / 結果を stdout への分離・ページ送りの反映・Edit the query の現在クエリ事前入力・`refine` を共通経路へ（#63）（PR #68）。
+- 退行事象: このセッションのサンドボックス環境再プロビジョニングにより、古い `plans.md` / `handoff.md` / `history.md` が同コミットで上書きされ、`plans.md` の M13〜M14 / M17〜M19 の記録・SYNC 行と本履歴ログの `M014`〜`M018` エントリが失われた。M23（M023）で復元済み。
+- 検証: `REF:reports/m21-validation.md` と `REF:reports/m21-evidence/` に BEFORE/AFTER ループバック証拠。品質ゲートは `REF:scripts/verify.sh --quick`。
+
+### [HIST:MILESTONE:M022] 2026-11-29 M22（仕様・実装整合修正: Issue #56、#64 の解決確認）完了 <a id="hist-milestone-m022"></a>
+[HIST-TAG: category=MILESTONE id=M022 topics=m22,error-codes,w4002,w4001,doctor,rustc,pr-69]
+
+- 背景: M18 監査が確定した実装修正バックログの最終工程（P3 の #56）。#64 の 3 項目は M18（文書同期）と M21（`omittedChildren` 出力）で解決済みと実バイナリとの照合で確認したため、本マイルストーンは #56 の 4 項目に絞った（PR #69）。
+- 対応内容: 発行箇所のない 5 コード（`E3001` / `E3003` / `E4005` / `E4006` / `E5003`）に `E2007` と同様の「現状発行しない」注記と実際の代替経路を仕様へ追加、`E3003` の hint を実在キー（`network/<id>.json` のトップレベル `charset`）へ修正、`W4002` の引数順序（定義 ID → パス）を修正、`W4001` の発生条件に `refine` による検索語変更を仕様へ追記、`doctor` 到達性を診断専用プロファイル（再試行無効・3 秒固定）と `HEAD` 1 回へ固定、`rustc --version` の `rustc ` プレフィックス除去で版数行の重複表示を解消（PR #69）。
+- 検証: `REF:reports/m22-validation.md` と `REF:reports/m22-evidence/` に d1〜d4 の BEFORE/AFTER ループバック証拠、#64 の全サブコマンド sweep で差分なしを確認。品質ゲートは `REF:scripts/verify.sh --quick`。
+
+### [HIST:MILESTONE:M023] 2026-11-29 M23（未対応 Issue の closeout とトップレベル文書の状態復元）完了（マージ待ち） <a id="hist-milestone-m023"></a>
+[HIST-TAG: category=MILESTONE id=M023 topics=m23,closeout,docsync,history-restore,verify-docs-rule8]
+
+- 背景: open な GitHub Issue 31 件（#4/#5/#7/#9/#12/#21/#23、#37〜#44、#47/#48、#50/#51、#53〜#64）はすべて修正が `develop` にマージ済みだが closeout 記録がなく、M21 の退行で `plans.md` の M13〜M14 / M17〜M19 の記録と本履歴ログの `M014`〜`M018` エントリ・`handoff.md` の現行状態記述が失われていた。
+- 対応内容: `testing.md` §1.7「プロジェクト状態整合の受入基準」を新設。`REF:docs/script/verify-docs.py` に rule-8（`project-status` 行とマイルストーンアンカーの双方向一致検査）を追加。`plans.md` / `handoff.md` を現行状態へ復元・訂正し、本履歴ログに `M010`〜`M012` / `M019`〜`M023` の補記を追記して `M014`〜`M018` を復元。`REF:reports/m23-evidence/closeout.py`（`127.0.0.1` ループバック＋実バイナリ）で open Issue 各件の決定論的挙動をアサーションし、Issue 別の closeout マトリクスを `REF:reports/m23-validation.md` に記録した。
+- 検証: closeout スイープ全件通過、`cargo test --locked --all-targets` 全通過、`python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` 通過。Issue のクローズは行わない（運用上、ユーザーが本マトリクスに基づいて実行）。
