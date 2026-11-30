@@ -1,0 +1,38 @@
+{
+ "schemaVersion": 1,
+ "id": "stub",
+ "name": "M25 stub",
+ "enabled": true,
+ "request": {
+  "method": "GET",
+  "url": "http://127.0.0.1:42013/search",
+  "query": {
+   "q": "{{query}}"
+  },
+  "headers": {
+   "Accept": "application/json"
+  },
+  "encoding": "utf-8"
+ },
+ "response": {
+  "kind": "json",
+  "items": {
+   "path": "results"
+  },
+  "fields": {
+   "title": {
+    "path": "title"
+   },
+   "url": {
+    "path": "href"
+   },
+   "snippet": {
+    "path": "snippet"
+   }
+  }
+ },
+ "limits": {
+  "maxResults": 100,
+  "requiresApiKey": false
+ }
+}

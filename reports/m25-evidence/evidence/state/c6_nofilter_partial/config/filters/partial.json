@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 2,
+ "id": "partial",
+ "results": {
+  "deny": [
+   {
+    "host": [
+     "host-c.example"
+    ]
+   }
+  ]
+ }
+}

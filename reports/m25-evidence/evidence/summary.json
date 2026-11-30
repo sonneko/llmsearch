@@ -1,0 +1,55 @@
+{
+ "binary": "target/release/llmsearch",
+ "port": 42013,
+ "checks": [
+  {
+   "case": "c1_default",
+   "name": "default set baseline (caps 3/60): kept=9, truncPerHost=1",
+   "pass": true,
+   "detail": "rc=0 kept=9 removed=1 truncatedByMaxPerHost=1 truncatedByMaxResults=0"
+  },
+  {
+   "case": "c2_partial_named",
+   "name": "partial named set: deny(3) + inherited caps",
+   "pass": true,
+   "detail": "rc=0 kept=6 removed=4 truncatedByMaxPerHost=1 truncatedByMaxResults=0"
+  },
+  {
+   "case": "c2_partial_named",
+   "name": "reasons: deny=3, maxPerHost=1",
+   "pass": true,
+   "detail": "{\"maxPerHost\": 1, \"results.deny[0]\": 3}"
+  },
+  {
+   "case": "c3_nosection_inline",
+   "name": "no results section: caps still apply (inherited)",
+   "pass": true,
+   "detail": "rc=0 kept=9 removed=1 truncatedByMaxPerHost=1 truncatedByMaxResults=0"
+  },
+  {
+   "case": "c4_explicit_tight",
+   "name": "explicit tight caps (2/5) respected",
+   "pass": true,
+   "detail": "rc=0 kept=5 removed=4 truncatedByMaxPerHost=4 truncatedByMaxResults=1"
+  },
+  {
+   "case": "c5_explicit_loose",
+   "name": "explicit loose caps (10/100) respected",
+   "pass": true,
+   "detail": "rc=0 kept=10 removed=0 truncatedByMaxPerHost=0 truncatedByMaxResults=0"
+  },
+  {
+   "case": "c6_nofilter_partial",
+   "name": "--no-filter + partial set: deny bypassed, caps apply",
+   "pass": true,
+   "detail": "rc=0 kept=9 removed=1 truncatedByMaxPerHost=1 truncatedByMaxResults=0 disabled=True"
+  },
+  {
+   "case": "c7_nofilter_nosection",
+   "name": "--no-filter + no results section: caps apply",
+   "pass": true,
+   "detail": "rc=0 kept=9 removed=1 truncatedByMaxPerHost=1 truncatedByMaxResults=0 disabled=True"
+  }
+ ],
+ "failed": 0
+}

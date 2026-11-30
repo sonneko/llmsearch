@@ -446,6 +446,42 @@ pub fn apply_results(
     (kept, stats)
 }
 
+/// 結果セットの上限（`maxPerHost` / `maxResults`）を既定集合の値で継承する。
+///
+/// 上限は安全不変条件（仕様 `filters.md` §5.3）であり、利用者が省略しても
+/// 無効化できない。明示指定された値はそのまま尊重する（引き下げ・引き上げとも可）。
+/// `results` 節そのものが無い場合は、上限のみを持つ `results` を合成する
+/// （規則は追加しない）。既定集合に上限が無い場合は何も変更しない。
+pub fn inherit_default_caps(set: &FilterSet, defaults: &FilterSet) -> FilterSet {
+    let (def_per_host, def_results) = defaults
+        .results
+        .as_ref()
+        .map(|r| (r.max_per_host, r.max_results))
+        .unwrap_or((None, None));
+    if def_per_host.is_none() && def_results.is_none() {
+        return set.clone();
+    }
+    let mut out = set.clone();
+    match out.results.as_mut() {
+        Some(r) => {
+            if r.max_per_host.is_none() {
+                r.max_per_host = def_per_host;
+            }
+            if r.max_results.is_none() {
+                r.max_results = def_results;
+            }
+        }
+        None => {
+            out.results = Some(ResultFilters {
+                max_per_host: def_per_host,
+                max_results: def_results,
+                ..Default::default()
+            });
+        }
+    }
+    out
+}
+
 /// ホストを分散させて並べ替える（元順序は保持）。
 pub fn interleave_by_host(hits: Vec<SearchHit>) -> Vec<SearchHit> {
     use std::collections::VecDeque;
@@ -826,5 +862,99 @@ mod tests {
         }));
         let (out, _) = apply_content(&f, "body\nAbout cookie usage\n", false);
         assert!(!out.to_lowercase().contains("cookie"));
+    }
+
+    fn defaults_with_caps() -> FilterSet {
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "default",
+            "results": {"maxPerHost": 3, "maxResults": 60}
+        }))
+        .unwrap();
+        set
+    }
+
+    #[test]
+    fn inherit_caps_fill_omitted_values() {
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "partial",
+            "results": {"deny": [{"host": ["bad.example"]}]}
+        }))
+        .unwrap();
+        let out = inherit_default_caps(&set, &defaults_with_caps());
+        let r = out.results.as_ref().unwrap();
+        assert_eq!(r.max_per_host, Some(3));
+        assert_eq!(r.max_results, Some(60));
+        assert_eq!(r.deny.len(), 1); // 規則は維持
+    }
+
+    #[test]
+    fn inherit_caps_respect_explicit_values() {
+        // 明示指定（引き下げ・引き上げとも）は尊重される。
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "explicit",
+            "results": {"maxPerHost": 10, "maxResults": 100}
+        }))
+        .unwrap();
+        let out = inherit_default_caps(&set, &defaults_with_caps());
+        let r = out.results.as_ref().unwrap();
+        assert_eq!(r.max_per_host, Some(10));
+        assert_eq!(r.max_results, Some(100));
+    }
+
+    #[test]
+    fn inherit_caps_synthesize_results_section() {
+        // `results` 節が無い場合は上限のみを持つ節を合成する（規則は追加しない）。
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "content-only",
+            "content": {"stripPatterns": ["x"]}
+        }))
+        .unwrap();
+        let out = inherit_default_caps(&set, &defaults_with_caps());
+        let r = out.results.as_ref().unwrap();
+        assert_eq!(r.max_per_host, Some(3));
+        assert_eq!(r.max_results, Some(60));
+        assert!(r.deny.is_empty() && r.allow.is_empty() && r.require.is_empty());
+        assert_eq!(out.content.as_ref().unwrap().strip_patterns.len(), 1);
+    }
+
+    #[test]
+    fn inherit_caps_noop_when_defaults_have_no_caps() {
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "s"
+        }))
+        .unwrap();
+        let defaults: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "default"
+        }))
+        .unwrap();
+        let out = inherit_default_caps(&set, &defaults);
+        assert!(out.results.is_none());
+    }
+
+    #[test]
+    fn apply_results_caps_apply_even_with_rules_only_via_inherited_set() {
+        // 継承後のセット（上限のみ＋規則）で上限が切捨てることを確認。
+        let set: FilterSet = serde_json::from_value(serde_json::json!({
+            "schemaVersion": 2, "id": "partial",
+            "results": {"deny": []}
+        }))
+        .unwrap();
+        let inherited = inherit_default_caps(&set, &defaults_with_caps());
+        let f = CompiledFilters::compile(inherited).unwrap();
+        let hits = vec![
+            hit(1, "a", "https://h1.example/a"),
+            hit(2, "b", "https://h1.example/b"),
+            hit(3, "c", "https://h1.example/c"),
+            hit(4, "d", "https://h1.example/d"),
+            hit(5, "e", "https://h2.example/e"),
+        ];
+        let (kept, stats) = apply_results(
+            &f,
+            hits,
+            chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap(),
+            false,
+        );
+        assert_eq!(kept.len(), 4);
+        assert_eq!(stats.truncated_by_max_per_host, 1);
     }
 }

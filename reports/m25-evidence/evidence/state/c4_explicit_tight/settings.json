@@ -1,0 +1,23 @@
+{
+ "schemaVersion": 2,
+ "search": {
+  "engine": "stub",
+  "limit": 10,
+  "maxResults": 100
+ },
+ "cache": {
+  "enabled": false
+ },
+ "ui": {
+  "pageSize": 10,
+  "color": "never"
+ },
+ "filters": {
+  "schemaVersion": 2,
+  "id": "tight",
+  "results": {
+   "maxPerHost": 2,
+   "maxResults": 5
+  }
+ }
+}

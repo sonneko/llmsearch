@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261130-105509-5872",
+  "createdAt": "2026-11-30T10:55:09Z",
+  "updatedAt": "2026-11-30T10:55:09Z",
+  "queries": [
+    {
+      "query": "m25probe",
+      "engine": "stub",
+      "at": "2026-11-30T10:55:09.672320525+00:00",
+      "results": 6,
+      "filtered": 4
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "A1",
+      "url": "http://host-a.example/a1",
+      "site": "host-a.example",
+      "snippet": "s",
+      "engine": "stub"
+    },
+    {
+      "id": 2,
+      "rank": 2,
+      "title": "A2",
+      "url": "http://host-a.example/a2",
+      "site": "host-a.example",
+      "snippet": "s",
+      "engine": "stub"
+    },
+    {
+      "id": 3,
+      "rank": 3,
+      "title": "A3",
+      "url": "http://host-a.example/a3",
+      "site": "host-a.example",
+      "snippet": "s",
+      "engine": "stub"
+    },
+    {
+      "id": 4,
+      "rank": 4,
+      "title": "B1",
+      "url": "http://host-b.example/b1",
+      "site": "host-b.example",
+      "snippet": "s",
+      "engine": "stub"
+    },
+    {
+      "id": 5,
+      "rank": 5,
+      "title": "B2",
+      "url": "http://host-b.example/b2",
+      "site": "host-b.example",
+      "snippet": "s",
+      "engine": "stub"
+    },
+    {
+      "id": 6,
+      "rank": 6,
+      "title": "B3",
+      "url": "http://host-b.example/b3",
+      "site": "host-b.example",
+      "snippet": "s",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "m25probe",
+  "lastEngine": "stub"
+}

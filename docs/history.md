@@ -535,4 +535,32 @@ grep -n -i '\[HIST-TAG:.*topics=.*<keyword>' docs/history.md
   2. `--no-filter` の `maxPerHost` / `maxResults` 適用を安全不変条件として**保持**と決定（D038）。仕様 `filters.md` §5.3・`cli-interface.md` §1.3 に明記、`--help` 文言（`src/ui/cli.rs`）と README「制限と注意」に「`--no-filter` でも結果数上限は効く」ことを追加。
   3. 文書同期: `plans.md` / `handoff.md` の SYNC 行と `history.md` で M23 を「完了（PR #70 マージ済み、`a2b549b`）」へ訂正、`handoff.md` §2 / §3 を現行（base `a2b549b`・M24 進行中）へ更新。
 - 検証: `REF:reports/m24-evidence/m24_verify.py`（`127.0.0.1` ループバックスタブ＋実バイナリ、38 アサーション全件通過・再現可能）、`cargo test --locked --all-targets` 全通過、`python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` 通過。
-- 状態: 完了（develop 向け PR を作成済み、#55 / #61 / #63 を参照。マージは進行役が行う）。
+- 状態: 完了（PR #72 として `develop` にマージ済み、`45b6022`、2026-11-30。#55 / #61 / #63 を参照、クローズは進行役の手順）。
+
+### [HIST:DECISION:D039] 2026-11-30 結果セット上限（`maxPerHost` / `maxResults`）を真の安全不変条件にし、利用者定義の省略時は既定集合の値を継承する <a id="hist-decision-d039"></a>
+[HIST-TAG: category=DECISION id=D039 topics=m25,caps,safety-invariant,filter-set,inheritance,issue-73]
+
+- 背景: M24（D038）で `maxPerHost` / `maxResults` は「安全不変条件・常に適用・無効化する手段は提供しない」と確定した。M25 の候補評価で、この不変条件が `--no-filter` 経路と既定集合でのみ成立していることの実バイナリ検証（`127.0.0.1` ループバック、10 件の多ホスト結果）を行った。
+- 検証（M25、develop `45b6022` 実バイナリ）:
+  - 既定集合（caps 3/60＋規則）: `kept=9`、`truncatedByMaxPerHost=1`（ホスト上限が効く）。
+  - **部分的な利用者集合（`results.deny` のみ、caps 省略）: `truncatedByMaxPerHost=0`・`truncatedByMaxResults=0`（上限が沈黙に無効化される）**。
+  - **`results` 節の無い利用者集合（content のみ）: 同様に上限が一切適用されない**。
+- 原因: `resolve_filters` が利用者集合を既定と合成せず丸ごと使うことと、`apply_results` が `results` 節 `None` で早期 return するため。
+- 決定: **不変条件を「いかなる有効なフィルタ集合においても常に上限が存在する」へ拡張**し、実装は `resolve_filters` 末端の継承（`inherit_default_caps`）とした。具体的には、
+  - 利用者の `results` で `maxPerHost` / `maxResults` が**省略**された場合は**既定集合（`assets/filters/default.json`、現行 `3` / `60`）の値を継承**して適用する。
+  - `results` 節そのものが無い場合も、上限のみを持つ `results` を合成して同様に適用する（規則は追加しない）。
+  - **明示指定された値はそのまま尊重する**（引き下げ・引き上げとも可）。
+- 決定（代替案の不採用）: **floor 方式（`min(利用者値, 既定値)` で引き上げ自体を禁止する）は採用しない**。理由: 不変条件の本質は「上限が常に存在する」ことであり、値そのものは利用者が自らのコンテキスト予算・サイト負荷の判断で調整できるべきである。明示指定まで凍結すると §2.2 の置き換えセマンティクス（利用者の自己責任な設定）との整合を崩し、引き上げを望む利用者（大規模調査など）に無意味な制約をかける。
+- 挙動変更: 部分的なフィルタ集合で上限除去に依存していた場合（稀で、文書化された安全な手段ではなかった）は、既定集合の上限が適用されるようになる。仕様 `filters.md` §2.1 / §2.2 / §3.1 / §5.3・設計 `filters.md`・README「制限と注意」に明記済み。Issue #73 が記録・追跡を担う。
+
+### [HIST:MILESTONE:M025] 2026-11-30 M25（結果セット上限の安全不変条件の境界ギャップ修正）完了（マージ待ち） <a id="hist-milestone-m025"></a>
+[HIST-TAG: category=MILESTONE id=M025 topics=m25,caps-invariant,inheritance,issue-73]
+
+- 背景: M24 マージ済み（`45b6022`）。D038 の安全不変条件が利用者の部分的なフィルタ設定で無効化できるギャップを実バイナリのプローブで特定（Issue #73 起票）。
+- 対応内容:
+  1. `src/core/config/filter.rs` に `inherit_default_caps` を追加（上限の省略を既定値で埋める／`results` 節の欠落で上限のみ合成）。
+  2. `src/adapters/config/mod.rs` の `resolve_filters` の全解決パス（インライン・ファイル・埋め込み）の末端で既定集合（埋め込み `assets/filters/default.json`）から上限を継承。
+  3. 仕様 `filters.md` §2.1 / §2.2 / §3.1 / §5.3 と設計 `filters.md` §1.2 / §2.2 / §3.3 / §5.3 を更新し、README「制限と注意」に 1 行追加。
+  4. D039（決定と floor 方式不採用の理由）と本エントリを記録。
+- 検証: `REF:reports/m25-evidence/m25_verify.py`（`127.0.0.1` ループバックスタブ＋実バイナリ、7 ケース 8 アサーション: 既定ベースライン／部分的な命名集合／`results` 節なし／明示指定の引き下げ・引き上げ尊重／`--no-filter` 組合せ 2 種）全件通過・再現可能、単体テスト 5 件追加（`cargo test --locked --all-targets` 全通過）、`bash scripts/verify.sh --quick` と `python3 docs/script/verify-docs.py` 通過。
+- 状態: 完了（develop 向け PR を作成済み、#73 を参照。マージと Issue クローズは進行役が行う）。

@@ -33,26 +33,27 @@
 | 監査指摘の実装修正 III（M21） | 完了（PR #68 マージ済み） | M18 の P2 Issue #55/#61/#63: 検索結果キャッシュと設定／クォータ管理／対話モード | `REF:docs/plans.md#m21-audit-remediation-3` |
 | 仕様・実装整合修正（M22） | 完了（PR #69 マージ済み） | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
 | 未対応 Issue の closeout とトップレベル文書の状態復元（M23） | 完了（PR #70 マージ済み、`a2b549b`） | open Issue 31 件の実行検証（closeout）・M21 退行で失われた M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリの復元・`M010`〜`M022` 欠落エントリの補記・行/アンカー整合の機械検査（rule-8）導入 | `REF:docs/plans.md#m23-closeout-docsync` |
-| M21 残件の判断クローズと M23 マージ後の文書同期（M24） | 進行中 | M21 質問パネル 3 件の検証と残余修正（#63-3 / #61-4 / #55-5）・`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として保持（仕様・設計・`--help`・README）・M23 マージ後の文書同期 | `REF:docs/plans.md#m24-m21-residuals` |
+| M21 残件の判断クローズと M23 マージ後の文書同期（M24） | 完了（PR #72 マージ済み、`45b6022`） | M21 質問パネル 3 件の検証と残余修正（#63-3 / #61-4 / #55-5）・`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として保持（仕様・設計・`--help`・README）・M23 マージ後の文書同期 | `REF:docs/plans.md#m24-m21-residuals` |
+| 結果セット上限の安全不変条件の境界ギャップ修正（M25） | 利用者の部分的なフィルタ設定（`maxPerHost` / `maxResults` 省略・`results` 節なし）で結果セット上限が丸ごと無効化されるギャップ（#73）を修正し、上限を「常に存在する」安全不変条件にする（省略時・節欠落時は既定集合の値を継承。明示指定は尊重） | `REF:docs/plans.md#m25-caps-invariant` |
 <!-- SYNC:END project-status -->
 
 ---
 
 ## 2. 現在のブランチ・PR・直近の作業状態
 
-- **ブランチ**: `arena/b7f10cc2-llmsearch`（base: develop `a2b549b` = PR #70 マージ）。
-- **状態**: M19〜M23（PR #66〜#70）はすべて develop にマージ済み。M24（M21 残件の判断クローズと M23 マージ後の文書同期）は進行中で、develop 向け PR を作成する。マージは進行役が行う。
-- **変更**: M21 パネル 3 件の検証（#61-4 の仕様 `quotas.md` §4.4 表文言を修正）。`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として仕様 `filters.md` §5.3・設計 `filters.md`・`--help`・README に明示。`plans.md` / `handoff.md` / `history.md` を M23 マージ後（`a2b549b`）へ同期し、DECISION D035〜D038 と M024 を追記。
-- **検証**: `REF:reports/m24-evidence/m24_verify.py`（`127.0.0.1` ループバック＋実バイナリ）でパネル 3 件と `--no-filter` の挙動を実行検証。全ゲート（`cargo test`・`verify.sh --quick`・`verify-docs.py`）。
+- **ブランチ**: `arena/b7f10cc2-llmsearch`（base: develop `45b6022` = PR #72 マージ）。
+- **状態**: M19〜M24（PR #66〜#72）はすべて develop にマージ済み。M25（結果セット上限の安全不変条件の境界ギャップ修正、Issue #73）は進行中で、develop 向け PR を作成する。マージは進行役が行う。
+- **変更**: 利用者の部分的なフィルタ設定（`maxPerHost` / `maxResults` 省略・`results` 節なし）で結果セット上限が丸ごと無効化されるギャップを修正。`inherit_default_caps`（`src/core/config/filter.rs`）を追加し `resolve_filters`（`src/adapters/config/mod.rs`）の全解決パスの末端で既定集合の上限を継承。仕様 `filters.md` §2.1/§2.2/§3.1/§5.3 と設計 `filters.md` §1.2/§2.2/§3.3/§5.3 を更新。DECISION D039 と M025 を追記。
+- **検証**: `REF:reports/m25-evidence/m25_verify.py`（`127.0.0.1` ループバック＋実バイナリ、7 ケース 8 アサーション）と単体テスト 5 件。全ゲート（`cargo test`・`verify.sh --quick`・`verify-docs.py`）。
 - **ツールチェーン**: `/home/user/build/env.sh`。再起動時は `REF:docs/developers.md` §2.2 に従い復旧する。
 
 ## 3. 次の作業
 
-1. M24 の PR（M21 残件の判断クローズ）をレビューし、マージは進行役が行う（エージェントは行わない）。
-2. `REF:reports/m23-validation.md` §3 の closeout マトリクスに基づき、検証済みの open Issue 31 件（#4/#5/#7/#9/#12/#21/#23、#37〜#44、#47/#48、#50/#51、#53〜#64）を一括クローズする（develop には全修正が `a2b549b` 時点で入っている）。
-3. 配布には新しいタグで `REF:.github/workflows/release.yml` を実行する（次リリース候補 v0.1.3。M16〜M24 の修正を含む。バージョン増分は develop 済み）。
+1. M25 の PR（結果セット上限の安全不変条件の境界ギャップ修正、#73 を参照）をレビューし、マージは進行役が行う（エージェントは行わない）。
+2. M25 マージ後、Issue #73 をクローズする（エージェントはクローズしない）。
+3. 配布には新しいタグで `REF:.github/workflows/release.yml` を実行する（M16〜M25 の修正を含む。バージョン増分・タグ付けはリリース担当者の手順）。
 4. MITM 環境での実 HTTPS 通信（Muse 等）は進行役が確認する。サンドボックス側の検証はローカルのプライベート CA まで。
-5. 未計画の機能（`--profile`、`read --heading`、`--no-filter=all`、`history export --with-body` 等）は `REF:docs/plans.md#unplanned` に集約した。安全性の方針を独断で変更しない（`--no-filter` の上限維持は D038 で安全不変条件として確定済み）。
+5. 未計画の機能（`--profile`、`read --heading`、`--no-filter=all`、`history export --with-body` 等）は `REF:docs/plans.md#unplanned` に集約した。安全性の方針を独断で変更しない（`--no-filter` の上限維持は D038、結果セット上限の継承は D039 で安全不変条件として確定済み）。
 
 ## 4. コマンド所要時間（サンドボックス）
 

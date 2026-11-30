@@ -316,31 +316,54 @@ pub fn resolve_filters(
             crate::core::config::RefOr::Id(id) => Some(id.clone()),
             crate::core::config::RefOr::Inline(_) => None,
         });
-    if let (None, crate::core::config::RefOr::Inline(set)) = (&id, &settings.filters) {
-        return Ok((set.clone(), None));
-    }
-    let id = id.unwrap_or_else(|| "default".to_string());
-    let dirs = resolve_resource_dir(env, base_dir, "filters", bundled);
-    match find_resource(&dirs, &id) {
-        Some(path) => {
-            let value = read_json_file(&path)?;
-            let set: FilterSet = serde_json::from_value(value).map_err(|e| {
-                AppError::with_detail(ErrorCode::E1004, format!("{}: {e}", path.display()))
-            })?;
-            Ok((set, Some(path)))
-        }
-        None => match crate::assets::embedded_as::<FilterSet>(
-            crate::assets::Resource::Filters,
-            &id,
-            "filter set",
-        )? {
-            Some(set) => Ok((set, None)),
-            None => Err(AppError::with_detail(
-                ErrorCode::E1003,
-                format!("filter set '{id}' was not found"),
-            )),
-        },
-    }
+    let (set, path) =
+        if let (None, crate::core::config::RefOr::Inline(set)) = (&id, &settings.filters) {
+            (set.clone(), None)
+        } else {
+            let id = id.unwrap_or_else(|| "default".to_string());
+            let dirs = resolve_resource_dir(env, base_dir, "filters", bundled);
+            match find_resource(&dirs, &id) {
+                Some(path) => {
+                    let value = read_json_file(&path)?;
+                    let set: FilterSet = serde_json::from_value(value).map_err(|e| {
+                        AppError::with_detail(ErrorCode::E1004, format!("{}: {e}", path.display()))
+                    })?;
+                    (set, Some(path))
+                }
+                None => match crate::assets::embedded_as::<FilterSet>(
+                    crate::assets::Resource::Filters,
+                    &id,
+                    "filter set",
+                )? {
+                    Some(set) => (set, None),
+                    None => {
+                        return Err(AppError::with_detail(
+                            ErrorCode::E1003,
+                            format!("filter set '{id}' was not found"),
+                        ));
+                    }
+                },
+            }
+        };
+    // 結果セットの上限（`maxPerHost` / `maxResults`）は安全不変条件（仕様
+    // `filters.md` §5.3）。利用者定義で省略された場合は既定集合の値を継承して
+    // 常に適用する（明示指定された値は尊重する）。
+    let set =
+        crate::core::config::filter::inherit_default_caps(&set, &bundled_default_filter_set());
+    Ok((set, path))
+}
+
+/// 同梱の既定フィルタ集合（`assets/filters/default.json`）。
+/// 上限値の継承元として使う。読み込めない場合は上限の継承を行わない。
+fn bundled_default_filter_set() -> FilterSet {
+    crate::assets::embedded_as::<FilterSet>(
+        crate::assets::Resource::Filters,
+        "default",
+        "filter set",
+    )
+    .ok()
+    .flatten()
+    .unwrap_or_default()
 }
 
 /// `quota` の設定値を解決する。
