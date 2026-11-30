@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094452-5747",
+  "createdAt": "2026-11-29T09:44:52Z",
+  "updatedAt": "2026-11-29T09:44:52Z",
+  "queries": [
+    {
+      "query": "long",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:52.927640791+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "Long",
+      "url": "http://127.0.0.1:59775/longdoc",
+      "site": "127.0.0.1",
+      "snippet": "l",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [
+    {
+      "id": 1,
+      "url": "http://127.0.0.1:59775/longdoc",
+      "finalUrl": "http://127.0.0.1:59775/longdoc",
+      "title": "Long",
+      "fetchedAt": "2026-11-29T09:44:52.984361206+00:00",
+      "chars": 6762,
+      "headings": 3,
+      "warnings": [
+        "main content detection failed; the whole body was converted"
+      ],
+      "cacheKey": "b2a75e91be94968f"
+    }
+  ],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "long",
+  "lastEngine": "stub"
+}

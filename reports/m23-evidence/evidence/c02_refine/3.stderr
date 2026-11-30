@@ -1,0 +1,3 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+resumed session 20261129-094451-9392
+warning: W4001 changed the query from 'base' to 'base two'

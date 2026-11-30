@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094453-8673",
+  "createdAt": "2026-11-29T09:44:53Z",
+  "updatedAt": "2026-11-29T09:44:53Z",
+  "queries": [
+    {
+      "query": "s",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:53.091330156+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "L",
+      "url": "http://user:pass@127.0.0.1:59775/docsecret?token=SECRETTOK123",
+      "site": "127.0.0.1",
+      "snippet": "l",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [
+    {
+      "id": 1,
+      "url": "http://user:pass@127.0.0.1:59775/docsecret?token=SECRETTOK123",
+      "finalUrl": "http://127.0.0.1:59775/doc/1",
+      "title": "Doc 1",
+      "fetchedAt": "2026-11-29T09:44:53.188973935+00:00",
+      "chars": 132,
+      "headings": 3,
+      "warnings": [
+        "main content detection failed; the whole body was converted",
+        "the body is shorter than 200 characters; the page may need JavaScript"
+      ],
+      "cacheKey": "36b313040b33f1d1"
+    }
+  ],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "s",
+  "lastEngine": "stub"
+}

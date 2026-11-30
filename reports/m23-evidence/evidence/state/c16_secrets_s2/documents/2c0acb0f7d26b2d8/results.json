@@ -1,0 +1,15 @@
+{
+  "fetched_at": "2026-11-29T09:44:53Z",
+  "outcome": {
+    "hits": [],
+    "items_seen": 1,
+    "dropped": 1,
+    "no_results": true,
+    "warnings": [
+      {
+        "code": "W4001",
+        "message": "discarded 1 results that could not be extracted (empty title / url)"
+      }
+    ]
+  }
+}

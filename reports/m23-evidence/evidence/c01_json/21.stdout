@@ -1,0 +1,3 @@
+{"warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}],"v":1,"event":"warnings","session":"","at":"2026-11-29T09:44:51Z"}
+{"written":["/home/user/llmsearch/reports/m23-evidence/evidence/state/c01_json/network/default.json","/home/user/llmsearch/reports/m23-evidence/evidence/state/c01_json/filters/default.json"],"skipped":["/home/user/llmsearch/reports/m23-evidence/evidence/state/c01_json/settings.json","/home/user/llmsearch/reports/m23-evidence/evidence/state/c01_json/quotas/default.json"],"v":1,"event":"config","session":"","at":"2026-11-29T09:44:51Z"}
+{"command":"config init","summary":"2 files","v":1,"event":"done","session":"","at":"2026-11-29T09:44:51Z"}

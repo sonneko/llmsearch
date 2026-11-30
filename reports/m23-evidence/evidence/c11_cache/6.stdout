@@ -1,0 +1,21 @@
+--- D1:S0 | Doc 1 | h1 | 132 chars ---
+[untrusted] http://127.0.0.1:59775/doc/1
+# Doc 1
+
+## Section A
+
+alpha alpha alpha
+
+## Section B
+
+bravo bravo bravo
+
+\~~~
+code line one
+code line two
+~~~
+
+# Code Not Heading
+--- end ---
+
+(output 132 chars / budget 8000 chars)

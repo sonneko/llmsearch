@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E4003 rate limited or blocked
+  detail: HTTP 429 (Retry-After: 5)
+  hint: wait and retry

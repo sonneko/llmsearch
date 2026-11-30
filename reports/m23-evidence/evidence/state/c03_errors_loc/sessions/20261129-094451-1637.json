@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094451-1637",
+  "createdAt": "2026-11-29T09:44:51Z",
+  "updatedAt": "2026-11-29T09:44:51Z",
+  "queries": [
+    {
+      "query": "loc",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:51.219636687+00:00",
+      "results": 7,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "Result 1",
+      "url": "http://127.0.0.1:59775/doc/1",
+      "site": "127.0.0.1",
+      "snippet": "snippet 1",
+      "engine": "stub"
+    },
+    {
+      "id": 2,
+      "rank": 2,
+      "title": "Result 2",
+      "url": "http://127.0.0.1:59775/doc/2",
+      "site": "127.0.0.1",
+      "snippet": "snippet 2",
+      "engine": "stub"
+    },
+    {
+      "id": 3,
+      "rank": 3,
+      "title": "Result 3",
+      "url": "http://127.0.0.1:59775/doc/3",
+      "site": "127.0.0.1",
+      "snippet": "snippet 3",
+      "engine": "stub"
+    },
+    {
+      "id": 4,
+      "rank": 4,
+      "title": "Result 4",
+      "url": "http://127.0.0.1:59775/doc/4",
+      "site": "127.0.0.1",
+      "snippet": "snippet 4",
+      "engine": "stub"
+    },
+    {
+      "id": 5,
+      "rank": 5,
+      "title": "Result 5",
+      "url": "http://127.0.0.1:59775/doc/5",
+      "site": "127.0.0.1",
+      "snippet": "snippet 5",
+      "engine": "stub"
+    },
+    {
+      "id": 6,
+      "rank": 6,
+      "title": "Result 6",
+      "url": "http://127.0.0.1:59775/doc/6",
+      "site": "127.0.0.1",
+      "snippet": "snippet 6",
+      "engine": "stub"
+    },
+    {
+      "id": 7,
+      "rank": 7,
+      "title": "Result 7",
+      "url": "http://127.0.0.1:59775/doc/7",
+      "site": "127.0.0.1",
+      "snippet": "snippet 7",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": false
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "loc",
+  "lastEngine": "stub"
+}

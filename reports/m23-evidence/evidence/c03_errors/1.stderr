@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E5001 session not found or expired
+  detail: no existing session is available
+  hint: run `search` to start a session, then retry

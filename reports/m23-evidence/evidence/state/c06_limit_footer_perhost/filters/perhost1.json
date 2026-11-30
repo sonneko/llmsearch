@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "id": "perhost1",
+  "description": "Per-host cap 1: loopback results are one host, so 6 of 7 are omitted.",
+  "mode": "default",
+  "results": {
+    "deny": [],
+    "allow": [],
+    "require": [],
+    "maxResults": 60,
+    "maxPerHost": 1,
+    "diversity": false
+  },
+  "content": {
+    "stripSelectors": [],
+    "stripPatterns": [],
+    "stripLines": [],
+    "keepOnly": [],
+    "normalize": {
+      "collapseBlankLines": true,
+      "trimLineEnds": true,
+      "ensureTrailingNewline": true,
+      "decodeEntities": true
+    },
+    "minSectionChars": 0,
+    "dropEmptySections": true,
+    "maxHeadingDepth": 4
+  }
+}

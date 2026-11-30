@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"20261129-094453-1197","at":"2026-11-29T09:44:53Z","code":"E2006","message":"denied by robots.txt","hint":"choose another URL, or check `network.robots.respect`","details":"robots.txt on http://127.0.0.1:59775/ disallows /disallowed?token=***&normal=keep","warnings":[]}

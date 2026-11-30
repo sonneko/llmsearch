@@ -44,6 +44,12 @@ HTML→Markdown の性質（見出し・リスト・表・コードブロック�
 
 出所ヘッダと `[untrusted]` マーカーの付与、および本文中のマーカー様行の無害化は `REF:src/ui/render.rs` の単体テストが検証する。`TmplValue::Explicit` と `value_env` を使う自作エンジン定義で `engines show`（要約・JSON・`--raw`）/ `engines test --dry-run`（URL・ヘッダ・本文）/検索結果 URL / fetch・search 履歴 / HTTP エラー詳細を検査し、標準出力・標準エラー・履歴に値が残らないことを `REF:tests/m15.rs` で実プロセス確認する。さらに M17（#50, #51）では URL userinfo（成功系・リダイレクト・埋込 URL・不正/非 HTTP URL・robots 拒否）および応答ヘッダ・JSON body・form body・テンプレート保持の実プロセス回帰を `REF:tests/m17.rs` の `127.0.0.1` ループバックスタブで検証する。HTTP は OS 割り当てポートの `127.0.0.1` ローカルスタブを使い、実サイトには接続しない。robots.txt はモック応答で検証する。
 
+### 1.7 プロジェクト状態整合の受入基準
+
+状態: 実装完了（REF:docs/script/verify-docs.py, REF:reports/m23-validation.md, REF:reports/m23-evidence/closeout.py）
+
+1 項目目の機械的強制は `REF:docs/script/verify-docs.py` の rule-8 が担う。`project-status` 同期ブロックと計画書内のマイルストーンアンカー（`m` で始まり直後に数字が続く `<a id="...">`、`unplanned` 等の非マイルストーンアンカーは除外）を双方向に照合し、行からアンカーが欠ける場合は rule-5（REF 実在検査）が、アンカーから行が欠ける場合は rule-8 が検出する。2・3 項目目は M23 の closeout 監査（`REF:reports/m23-validation.md` §2）で強制する。各行のマージ状況と GitHub の実際のリクエスト状態を `gh` コマンドで照合し、引き継ぎ文書の現行状態記述を検証済みの事実に書き換える。引き継ぎ文書自体は従来どおりセッション終了時の更新で維持する。4 項目目は M23 で履歴ログの欠落エントリ（`M010`〜`M012`・`M019`〜`M022`）と、誤って削除された `M014`〜`M018` の原文を補記として追記する。5 項目目は `REF:reports/m23-validation.md` §3 の closeout マトリクスで強制する。各 open Issue を修正リクエスト・回帰テスト名・closeout スイープのアサーションに対応付け、`REF:reports/m23-evidence/closeout.py` が `127.0.0.1` ループバックスタブと実バイナリで決定論的な出力アサーションを実行し、エビデンスを `REF:reports/m23-evidence/evidence/` に保存する。全テストスイートの実行結果（`cargo test --locked --all-targets`）を同じく記録し、報告書内の手順を再実行することで再現可能とする。
+
 ---
 
 ## 2. テスト層

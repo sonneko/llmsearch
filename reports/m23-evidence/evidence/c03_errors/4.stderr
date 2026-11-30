@@ -1,0 +1,2 @@
+warning: W1002 ui.locale was removed: messages are always in English now; use `search.language` to set the search engine language
+warning: W1002 network.robots.respect = false (robots.txt is ignored)

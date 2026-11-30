@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094452-9461",
+  "createdAt": "2026-11-29T09:44:52Z",
+  "updatedAt": "2026-11-29T09:44:52Z",
+  "queries": [
+    {
+      "query": "setext",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:52.804279695+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "Setext",
+      "url": "http://127.0.0.1:59775/htmlsetext",
+      "site": "127.0.0.1",
+      "snippet": "s",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [
+    {
+      "id": 1,
+      "url": "http://127.0.0.1:59775/htmlsetext",
+      "finalUrl": "http://127.0.0.1:59775/htmlsetext",
+      "title": "Setext",
+      "fetchedAt": "2026-11-29T09:44:52.919308534+00:00",
+      "chars": 111,
+      "headings": 1,
+      "warnings": [
+        "main content detection failed; the whole body was converted",
+        "the body is shorter than 200 characters; the page may need JavaScript"
+      ],
+      "cacheKey": "a0d4161707310546"
+    }
+  ],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "setext",
+  "lastEngine": "stub"
+}

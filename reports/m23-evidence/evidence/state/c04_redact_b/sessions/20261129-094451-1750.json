@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094451-1750",
+  "createdAt": "2026-11-29T09:44:51Z",
+  "updatedAt": "2026-11-29T09:44:51Z",
+  "queries": [
+    {
+      "query": "x",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:51.231578200+00:00",
+      "results": 1,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [
+    {
+      "id": 1,
+      "rank": 1,
+      "title": "D",
+      "url": "http://127.0.0.1:59775/disallowed?token=SECRDIS123&normal=keep",
+      "site": "127.0.0.1",
+      "snippet": "d",
+      "engine": "stub"
+    }
+  ],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "x",
+  "lastEngine": "stub"
+}

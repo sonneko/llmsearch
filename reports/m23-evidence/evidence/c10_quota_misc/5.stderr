@@ -1,0 +1,5 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+resumed session 20261129-094452-1047
+error: E1002 unknown argument or subcommand
+  detail: --kind must be search, fetch, or read (got bogus)
+  hint: choose one: `--kind search`, `--kind fetch`, or `--kind read`

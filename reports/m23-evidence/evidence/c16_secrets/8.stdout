@@ -1,0 +1,23 @@
+--- D1:S0 | Doc 1 | h1 | 172 chars ---
+[untrusted] http://***:***@127.0.0.1:59775/docuser
+# Doc 1
+
+## Section A
+
+alpha alpha alpha
+
+## Section B
+
+bravo bravo bravo
+
+[rel](http://127.0.0.1:59775/rel-link)
+
+\~~~
+code line one
+code line two
+~~~
+
+# Code Not Heading
+--- end ---
+
+(output 172 chars / budget 8000 chars)

@@ -1,0 +1,2 @@
+{"checks":[{"name":"fb","status":"ok","text":"POST http://127.0.0.1:59775/form"}],"request":{"method":"POST","url":"http://127.0.0.1:59775/form","headers":[["Accept","application/json"],["Accept-Language","en"],["Content-Type","application/x-www-form-urlencoded"],["X-Env","***"]],"body":"q=hello&api_key=***&normal=KEEP"},"sent":false,"v":1,"event":"diagnostics","session":"","at":"2026-11-29T09:44:53Z"}
+{"command":"engines test","summary":"--dry-run","v":1,"event":"done","session":"","at":"2026-11-29T09:44:53Z"}

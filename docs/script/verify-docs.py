@@ -13,6 +13,9 @@ verify-docs.py — ドキュメント管理規則・重複・REF 整合性の機
 7. 複数ファイル間の重複検査:
    - <!-- SYNC:START <id> --> ... <!-- SYNC:END <id> --> ブロックが全出現箇所で一字一句一致する。
    - SYNC ブロック外で複数ドキュメント間に重複した段落が存在しないこと。
+8. docs/plans.md の 'project-status' SYNC ブロックとマイルストーンアンカー（<a id="m...">）の双方向一致:
+   - マイルストーンアンカーごとに、それを参照する project-status 行がちょうど 1 件存在すること。
+   - project-status 行が参照するアンカーの実在は rule-5 が検査する。
 """
 
 from __future__ import annotations
@@ -281,6 +284,30 @@ def main() -> int:
             errors.append(
                 f"[rule-7] SYNC ブロック外で複数ファイルに重複した記述があります ({', '.join(locs)}): {line[:60]}..."
             )
+
+    # 8. 'project-status' SYNC ブロックとマイルストーンアンカーの双方向一致
+    plans_path = DOCS / "plans.md"
+    if plans_path.is_file():
+        plans_text = plans_path.read_text(encoding="utf-8")
+        anchor_re = re.compile(r'<a id="(m\d+[A-Za-z0-9_-]*)"></a>')
+        milestone_anchors = set(anchor_re.findall(plans_text))
+        ps_block = extract_sync_blocks(plans_text).get("project-status")
+        if ps_block is None:
+            errors.append("[rule-8] docs/plans.md に 'project-status' SYNC ブロックがありません")
+        else:
+            row_anchor_re = re.compile(r"REF:docs/plans\.md#(m[A-Za-z0-9_-]+)")
+            refs_per_anchor: dict[str, int] = defaultdict(int)
+            for line in ps_block.splitlines():
+                if line.startswith("|"):
+                    for a in set(row_anchor_re.findall(line)):
+                        refs_per_anchor[a] += 1
+            for a in sorted(milestone_anchors):
+                n = refs_per_anchor.get(a, 0)
+                if n != 1:
+                    errors.append(
+                        f"[rule-8] マイルストーンアンカー plans.md#{a} を参照する project-status 行が "
+                        f"{n} 件です（ちょうど 1 件である必要があります）"
+                    )
 
     if errors:
         for err in errors:

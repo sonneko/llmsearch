@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E4002 search engine is unavailable
+  detail: engine 'dis' is disabled (enabled=false); remove `enabled: false` or choose another engine
+  hint: run `engines list`

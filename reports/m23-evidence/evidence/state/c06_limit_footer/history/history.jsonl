@@ -1,0 +1,2 @@
+{"id":"H1","at":"2026-11-29T09:44:51Z","session":"20261129-094451-9436","type":"search","engine":"stub","payload":{"query":"rust","page":1,"results":3,"filtered":0,"engine":"stub"}}
+{"id":"H2","at":"2026-11-29T09:44:51Z","session":"20261129-094451-9436","type":"next","engine":"stub","payload":{"query":"rust","page":2,"offset":7,"added":7,"filtered":0,"engine":"stub","hasMore":true,"terminationReason":null}}

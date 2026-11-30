@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "sessionId": "20261129-094453-1772",
+  "createdAt": "2026-11-29T09:44:53Z",
+  "updatedAt": "2026-11-29T09:44:53Z",
+  "queries": [
+    {
+      "query": "s",
+      "engine": "stub",
+      "at": "2026-11-29T09:44:53.196776609+00:00",
+      "results": 0,
+      "filtered": 0
+    }
+  ],
+  "activeQuery": 0,
+  "results": [],
+  "page": {
+    "page": 1,
+    "nextPage": 2,
+    "exhausted": true
+  },
+  "documents": [],
+  "outlineDepth": 3,
+  "selections": [],
+  "pendingSelections": [],
+  "lastQuery": "s",
+  "lastEngine": "stub"
+}

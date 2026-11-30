@@ -1,0 +1,1 @@
+{"v":1,"event":"error","session":"20261129-094453-1772","at":"2026-11-29T09:44:53Z","code":"E1006","message":"target identifier not found","hint":"run `search` and use a valid identifier","details":"R1 is not in the current session (available: (none))","warnings":[{"code":"W1002","message":"network.robots.respect = false (robots.txt is ignored)"}]}

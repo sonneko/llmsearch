@@ -1,0 +1,3 @@
+error: E1004 invalid configuration value
+  detail: bad: unknown template variable {{unknownvar}}
+  hint: run `config validate` / `engines validate`

@@ -1,0 +1,4 @@
+warning: W1002 network.robots.respect = false (robots.txt is ignored)
+error: E1006 target identifier not found
+  detail: R1 is not in the current session (available: (none))
+  hint: run `search` and use a valid identifier

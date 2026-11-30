@@ -1,0 +1,24 @@
+{
+  "dayKey": "2026-11-29",
+  "sessionKey": "20261129-094452-5747",
+  "session": {
+    "searches": 1,
+    "fetches": 2,
+    "results": 1,
+    "chars": 29
+  },
+  "day": {
+    "searches": 1,
+    "fetches": 2,
+    "results": 1,
+    "chars": 29
+  },
+  "window": [],
+  "total": {
+    "searches": 1,
+    "fetches": 2,
+    "results": 1,
+    "chars": 29
+  },
+  "updatedAt": "2026-11-29T09:44:52.985044945+00:00"
+}
