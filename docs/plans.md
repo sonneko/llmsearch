@@ -32,7 +32,8 @@
 | 監査指摘の実装修正 III（M21） | 完了（PR #68 マージ済み） | M18 の P2 Issue #55/#61/#63: 検索結果キャッシュと設定／クォータ管理／対話モード | `REF:docs/plans.md#m21-audit-remediation-3` |
 | 仕様・実装整合修正（M22） | 完了（PR #69 マージ済み） | 未発行コード 5 件の仕様注記と `E3003` hint 修正・`W4002` 引数順序・`W4001` の `refine` トリガ追記・`doctor` 到達性（HEAD・3 秒固定・再試行なし）と `rustc` 行の重複修正（#56）。#64 は M18/M21 で解決済みと照合確認 | `REF:docs/plans.md#m22-spec-impl-sync` |
 | 未対応 Issue の closeout とトップレベル文書の状態復元（M23） | 完了（PR #70 マージ済み、`a2b549b`） | open Issue 31 件の実行検証（closeout）・M21 退行で失われた M13〜M14 / M17〜M19 の記録と `M014`〜`M018` 履歴エントリの復元・`M010`〜`M022` 欠落エントリの補記・行/アンカー整合の機械検査（rule-8）導入 | `REF:docs/plans.md#m23-closeout-docsync` |
-| M21 残件の判断クローズと M23 マージ後の文書同期（M24） | 進行中 | M21 質問パネル 3 件の検証と残余修正（#63-3 / #61-4 / #55-5）・`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として保持（仕様・設計・`--help`・README）・M23 マージ後の文書同期 | `REF:docs/plans.md#m24-m21-residuals` |
+| M21 残件の判断クローズと M23 マージ後の文書同期（M24） | 完了（PR #72 マージ済み、`45b6022`） | M21 質問パネル 3 件の検証と残余修正（#63-3 / #61-4 / #55-5）・`--no-filter` の `maxPerHost` / `maxResults` 適用は安全不変条件として保持（仕様・設計・`--help`・README）・M23 マージ後の文書同期 | `REF:docs/plans.md#m24-m21-residuals` |
+| 結果セット上限の安全不変条件の境界ギャップ修正（M25） | 利用者の部分的なフィルタ設定（`maxPerHost` / `maxResults` 省略・`results` 節なし）で結果セット上限が丸ごと無効化されるギャップ（#73）を修正し、上限を「常に存在する」安全不変条件にする（省略時・節欠落時は既定集合の値を継承。明示指定は尊重） | `REF:docs/plans.md#m25-caps-invariant` |
 <!-- SYNC:END project-status -->
 
 ---
@@ -402,4 +403,25 @@ M5 棚卸しの Issue #4、#5、#7、#9、#12、#21、#23 を、M9 / M12 の修�
   1. パネル 3 件それぞれを実行検証し、M21（PR #68）で推奨案どおり実装済みかを判定する。不十分な箇所（#61-4 の仕様 §4.4 表文言）は修正する。
   2. `--no-filter` でも `maxPerHost` / `maxResults` が適用されることを実行で確認し、`--help` と README に明示する。
   3. `python3 docs/script/verify-docs.py` と `bash scripts/verify.sh --quick` がすべて通過する。
-- 状態: 進行中。PR は develop 向け（#55 / #61 / #63 を参照）、自己マージしない。
+- 状態: 完了（PR #72 として `develop` にマージ済み、`45b6022`、2026-11-30）。#55 / #61 / #63 は検証対象として参照（クローズは進行役の手順）。
+
+<a id="m25-caps-invariant"></a>
+### M25: 結果セット上限（`maxPerHost` / `maxResults`）の安全不変条件の境界ギャップ修正
+
+- 前提: M24 マージ済み（`45b6022`）。M24（D038）で `maxPerHost` / `maxResults` は安全不変条件（「無効化する手段は提供しない」）と確定したが、実バイナリ＋`127.0.0.1` ループバックの再検証で、**利用者の部分的なフィルタ設定で上限が丸ごと無効化できる**ギャップを特定した（Issue #73 起票）。再現: `results` に `maxPerHost` / `maxResults` を持たない定義（例: `deny` のみ）または `results` 節そのものの無い定義を `filters` で渡すと、`filtered.truncatedByMaxPerHost` / `truncatedByMaxResults` が `0` になる。
+- 仕様:
+  - `filters.md` §2.1: `results` 行に「節が省略されても上限制御は適用される」を付記。
+  - `filters.md` §2.2: 丸ごと置き換えの範囲を**規則（`deny` / `allow` / `require` / `diversity`）**に限ることを明記し、上限は省略時に既定集合の値を継承すると記載。
+  - `filters.md` §3.1: `maxResults` / `maxPerHost` の既定値を「既定集合の値を継承（現行 `60` / `3`）」。
+  - `filters.md` §5.3: 安全不変条件の範囲を「`--no-filter` 時」から「いかなる有効なフィルタ集合においても」へ拡張。値は明示指定で調整可能（引き下げ・引き上げとも可）。
+- 設計: `filters.md` §1.2（`resolve_filters` 末端の `inherit_default_caps`）・§2.2（置き換え範囲の限定）・§3.3（`results=None` 早期 return が解決経路から到達しないことを明記）・§5.3（M25 の拡張と実装を記録）。
+- 実装:
+  - `src/core/config/filter.rs`: `inherit_default_caps(set, defaults)` を追加（`results` の上限を既定値で埋める／`results` 無しなら上限のみで節を合成）。
+  - `src/adapters/config/mod.rs`: `resolve_filters` の全解決パス（インライン・ファイル・埋め込み）の後に `inherit_default_caps` を適用。継承元は同梱 `assets/filters/default.json`（埋め込み）。
+- 検証: `REF:reports/m25-evidence/m25_verify.py`（`127.0.0.1` ループバックスタブ＋実バイナリ。10 件の多ホスト結果で 7 ケース 8 アサーション: 既定ベースライン・部分的な命名集合・`results` 節なし・明示指定の引き下げ／引き上げ尊重・`--no-filter` 組合せ 2 種）と単体テスト 5 件（継承・明示尊重・節合成・既定無効 no-op・`apply_results` 統合）。`cargo test --locked --all-targets`、`bash scripts/verify.sh --quick`、`python3 docs/script/verify-docs.py`。
+- 受け入れ:
+  1. 部分的なフィルタ集合（上限省略・`results` 節なし）でも `maxPerHost` / `maxResults` が既定集合の値で適用されることを実行で確認する。
+  2. 明示指定された上限値（引き下げ・引き上げ）は尊重されることを実行で確認する（floor 方式は採用しない）。
+  3. `--no-filter` の既存挙動（D038: 規則バイパス＋上限適用）は不変であることを実行で確認する。
+  4. 全ゲート（テスト・lint・文書）が通過する。
+- 状態: 進行中。PR は develop 向け（#73 を参照）、自己マージしない。

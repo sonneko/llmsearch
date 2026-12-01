@@ -18,7 +18,7 @@
 
 状態: 実装完了（REF:src/adapters/config/mod.rs）
 
-`FilterSet` は `src/core/config/filter.rs` に定義する。`serde(rename_all = "camelCase")` を正規形とし、互換性のためスキーマ版・結果規則・本文規則・正規化オプションの対応 snake_case キーに `alias` を定義する。読み込んだ定義を通常の `filters show` で再シリアライズすると camelCase になり、`--raw` は元の JSON をそのまま出す。解決は `src/adapters/config/mod.rs` の `resolve_filters(env, settings, base_dir, bundled, cli)` が担い、`--filters` → `LLMSEARCH_FILTERS` → 設定 `filters`（ID またはインライン）→ `default` の順で決める。ID の場合は `resolve_resource_dir` の探索順（作業ディレクトリ → 状態ディレクトリ → 設定ディレクトリ → 同梱 `assets/`）で `<id>.json` を探し、見つからなければ `embedded_as` の埋め込み（`assets/filters/default.json`）へフォールバックする。読み込み失敗は `E1004`、未発見は `E1003`。
+`FilterSet` は `src/core/config/filter.rs` に定義する。`serde(rename_all = "camelCase")` を正規形とし、互換性のためスキーマ版・結果規則・本文規則・正規化オプションの対応 snake_case キーに `alias` を定義する。読み込んだ定義を通常の `filters show` で再シリアライズすると camelCase になり、`--raw` は元の JSON をそのまま出す。解決は `src/adapters/config/mod.rs` の `resolve_filters(env, settings, base_dir, bundled, cli)` が担い、`--filters` → `LLMSEARCH_FILTERS` → 設定 `filters`（ID またはインライン）→ `default` の順で決める。ID の場合は `resolve_resource_dir` の探索順（作業ディレクトリ → 状態ディレクトリ → 設定ディレクトリ → 同梱 `assets/`）で `<id>.json` を探し、見つからなければ `embedded_as` の埋め込み（`assets/filters/default.json`）へフォールバックする。読み込み失敗は `E1004`、未発見は `E1003`。解決の最後に `inherit_default_caps(set, bundled_default)` を適用し（M25、issue #73）、`maxPerHost` / `maxResults` が省略された場合は同梱既定集合の値を継承する。これにより `resolve_filters` が返す有効集合には常に上限が含まれ（既定集合自体に上限が無い場合はその限りでない）、検索・`config show` への渡し口はすべてこの経路のみである。`filters show` は定義ファイルの内容を表示するコマンドであり、継承前の定義をそのまま出す。
 
 ### 1.3 評価の原則
 
@@ -42,7 +42,7 @@
 
 状態: 実装完了（REF:src/core/config/filter.rs）
 
-`mode: String` として受けるだけで、`Default` は空文字。既定同梱は `"default"` を持つ。`append` / `replace` の解釈、および規則の合成（`merge`）は実装していない。`resolve_filters` は参照先の JSON をそのまま `FilterSet` へデシリアライズするため、利用者側の `filters` がインラインオブジェクトなら既定の集合は合成されず丸ごと置き換わる。
+`mode: String` として受けるだけで、`Default` は空文字。既定同梱は `"default"` を持つ。`append` / `replace` の解釈、および規則の合成（`merge`）は実装していない。`resolve_filters` は参照先の JSON をそのまま `FilterSet` へデシリアライズするため、利用者側の `filters` がインラインオブジェクトなら既定の集合は合成されず**規則（`deny` / `allow` / `require` / `diversity`）について**丸ごと置き換わる。上限（`maxPerHost` / `maxResults`）は置き換えの対象外であり、省略時は `inherit_default_caps` が既定集合の値で埋める（§1.2、仕様 `filters.md` §5.3 の安全不変条件）。
 
 ---
 
@@ -66,7 +66,7 @@
 
 状態: 実装完了（REF:src/core/config/filter.rs）
 
-`apply_results` は通常、1) `deny` に該当し `allow` に該当しないものを除外、2) `require` を満たさないものを除外、3) `maxPerHost`（`BTreeMap<String, usize>` でホスト別件数を数え、上限に達したら `truncated_by_max_per_host` と `removed` / `reasons.maxPerHost` を増やして除外＝先着優先）、4) `diversity` なら `interleave_by_host(hits)`、5) `maxResults` で末尾を切り捨て（`truncated_by_max_results`）、6) 残った結果の `id` と `rank` を 1 から振り直す、の順に適用する。`--no-filter` では 1・2 を迂回するが、3〜5 の結果セット上限は適用する。`interleave_by_host` はホストの初出順にキューを作り、1 件ずつ取り出す（同一ホスト内の元順序は保つ）。
+`apply_results` は通常、1) `deny` に該当し `allow` に該当しないものを除外、2) `require` を満たさないものを除外、3) `maxPerHost`（`BTreeMap<String, usize>` でホスト別件数を数え、上限に達したら `truncated_by_max_per_host` と `removed` / `reasons.maxPerHost` を増やして除外＝先着優先）、4) `diversity` なら `interleave_by_host(hits)`、5) `maxResults` で末尾を切り捨て（`truncated_by_max_results`）、6) 残った結果の `id` と `rank` を 1 から振り直す、の順に適用する。`--no-filter` では 1・2 を迂回するが、3〜5 の結果セット上限は適用する。`interleave_by_host` はホストの初出順にキューを作り、1 件ずつ取り出す（同一ホスト内の元順序は保つ）。`results` 節が `None` の早期 return（無フィルタで全件 kept）は、M25 以降の `resolve_filters` 経路からは到達しない（継承により上限付き `results` が常に付与される）。内部・テストで裸の `FilterSet` を直接渡した場合は従来どおり無効となるが、実運用の解決経路では上限は常に存在する（仕様 `filters.md` §5.3）。
 
 ### 3.4 既定のフィルタ集合
 
@@ -139,3 +139,5 @@
 状態: 実装完了（REF:src/usecases/search.rs）
 
 `--no-filter`（値なしの真偽フラグ）は `App::no_filter` として `apply_results` / `apply_content` の `disabled` 引数に渡す。結果側は利用者の `deny` / `allow` / `require` 規則を迂回するが、`maxPerHost` と `maxResults` は**安全不変条件**（仕様 `filters.md` §5.3）として引き続き適用し、その除外数を `removed` / `reasons` に計上する（M24 で「保持」と決定。純粋 raw モードは採用しない）。`FilterStats::disabled` は `true` になる。本文の後処理フィルタは無効になるが、`DEFAULT_STRIP` は `convert` 側の処理であり `disabled` の影響を受けないため、`--no-filter` でも既定の除去要素は常に適用される。
+
+M25（issue #73）で不変条件の範囲を「`--no-filter` 時」から「**いかなる有効なフィルタ集合**」へ拡張した。実装は §1.2 の `resolve_filters` 末端の `inherit_default_caps`（`src/core/config/filter.rs`）による：利用者の `results` で `maxPerHost` / `maxResults` が `None` の場合は同梱既定集合（`assets/filters/default.json`、現行 `3` / `60`）の値を埋め込み、`results` 節が無い場合は上限のみを持つ `results` を合成する（規則は追加しない）。明示指定された値はそのまま尊重する（引き下げ・引き上げとも可。floor 方式は採用せず）。継承された上限による切捨ても `truncated_by_max_per_host` / `truncated_by_max_results` と `reasons.maxPerHost` に記録されるため、`filtered` の統計は従来フィールドのまま表現できる。
